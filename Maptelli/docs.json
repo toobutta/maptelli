@@ -1,0 +1,28 @@
+{
+  "name": "Maptelli",
+  "description": "Market Intelligence Platform - Fusing computer vision, satellite imagery, and geospatial data for decision-grade signals",
+  "theme": "mint",
+  "colors": {
+    "primary": "#10b981",
+    "light": "#34d399",
+    "dark": "#059669"
+  },
+  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "navigation": {
+    "Getting Started": ["index", "quickstart", "architecture", "mvp-roadmap"],
+    "Technical Stack": ["tech-stack", "map-interface", "commercial-safe-stack", "license-analysis"],
+    "Development": ["hybrid-development-plan", "design-system", "development-plan", "implementation-roadmap", "implementation-summary"],
+    "Core Concepts": ["concepts/signals-and-metrics", "concepts/data-model", "concepts/provenance-quality"],
+    "Products": ["products/lotwatch", "products/tradezone-ai", "products/geopulse", "products/surgeradar", "products/permitscope", "products/homescope", "products/roofiq", "products/solarfit", "products/driveway-pro", "products/stormshield"],
+    "API Reference": ["api-reference/introduction", "api-reference/authentication", "api-reference/signals-query", "api-reference/alerts", "api-reference/audiences", "api-reference/earth-engine", "api-reference/provenance"],
+    "Implementation": ["implementation/edge-processing", "implementation/api-scaffolding", "deployment/docker-compose", "deployment/migrations", "deployment/ci-cd"]
+  },
+  "footerSocials": {
+    "github": "https://github.com/maptelli",
+    "twitter": "https://twitter.com/maptelli"
+  }
+}

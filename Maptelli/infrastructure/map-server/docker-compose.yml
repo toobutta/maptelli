@@ -1,0 +1,133 @@
+# Maptelli Scalable Map Infrastructure
+# FREE & ENTERPRISE-GRADE SCALING ARCHITECTURE
+
+version: '3.8'
+
+services:
+  # Vector Tile Server (PMTiles/MapLibre)
+  vector-tiles-server:
+    image: maptiler/tileserver-gl:latest
+    container_name: maptelli-vector-tiles
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./tiles:/data
+      - ./styles:/styles
+      - ./fonts:/fonts
+      - ./sprites:/sprites
+    environment:
+      - MAXZOOM=19
+      - METRICS=true
+      - CORS=*
+    restart: unless-stopped
+    networks:
+      - maptelli-map-network
+
+  # Nominatim Geocoding Server (Self-hosted)
+  nominatim-geocoder:
+    image: mediagis/nominatim:latest
+    container_name: maptelli-nominatim
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./nominatim-data:/nominatim-data
+    environment:
+      - PBF=/nominatim-data/planet-latest.osm.pbf
+      - POSTGRES_DB=nominatim
+      - POSTGRES_USER=nominatim
+      - POSTGRES_PASSWORD=your-secure-password
+    restart: unless-stopped
+    networks:
+      - maptelli-map-network
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2'
+        reservations:
+          memory: 2G
+          cpus: '1'
+
+  # Tile Downloader & PMTiles Generator
+  tile-generator:
+    image: geopjr/osmium:latest
+    container_name: maptelli-tile-generator
+    volumes:
+      - ./osm-data:/data
+      - ./tiles:/output
+    command: >
+      bash -c "
+        echo 'Starting tile generation process...'
+        
+        # Download OSM data for target region
+        wget -O /data/region.osm.pbf https://download.geofabrik.de/americas/usa/california-latest.osm.pbf
+        
+        # Generate PMTiles using tilemaker
+        docker run --rm -v $(pwd)/osm-data:/data -v $(pwd)/tiles:/output maptiler/tileserver-gl-tilemaker:latest
+          --input=/data/region.osm.pbf --output=/output/region.pmtiles --zoom=0-19
+        
+        echo 'Tile generation completed successfully!'
+      "
+    networks:
+      - maptelli-map-network
+
+  # Redis Cache Layer (Performance)
+  redis-cache:
+    image: redis:7-alpine
+    container_name: maptelli-redis-cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 1gb --maxmemory-policy allkeys-lru
+    restart: unless-stopped
+    networks:
+      - maptelli-map-network
+
+  # CDN Sync Service (Cloudflare R2 / AWS S3)
+  cdn-sync:
+    image: aws-cli:latest
+    container_name: maptelli-cdn-sync
+    volumes:
+      - ./tiles:/data
+    environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
+      - S3_BUCKET=${S3_BUCKET:-maptelli-map-tiles}
+    command: >
+      bash -c "
+        # Sync tiles to CDN for global distribution
+        aws s3 sync /data/ s3://$S3_BUCKET/ --content-type 'application/vnd.mapbox-vector-tile'
+        echo 'Tiles synced to CDN successfully!'
+      "
+    networks:
+      - maptelli-map-network
+
+  # Load Balancer (Nginx)
+  nginx-lb:
+    image: nginx:alpine
+    container_name: maptelli-lb
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - vector-tiles-server
+      - nominatim-geocoder
+      - redis-cache
+    restart: unless-stopped
+    networks:
+      - maptelli-map-network
+
+networks:
+  maptelli-map-network:
+    driver: bridge
+
+volumes:
+  nominatim-data:
+    driver: local
+  redis-data:
+    driver: local
