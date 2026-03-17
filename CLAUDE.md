@@ -141,6 +141,22 @@ All servers are registered in `.claude/settings.json` → `enabledMcpjsonServers
 | `api-specialist` | v1 prefix, Pydantic schemas, Redis cache, PostGIS spatial endpoints |
 | `mcp-specialist` | .mcp.json servers, postgres PostGIS tools, mapbox isochrones |
 
+## Development Workflow
+
+Three unified documents track all development. Check these before starting any work:
+
+| Document | Purpose |
+|----------|---------|
+| [`docs/Dev_Workstream.md`](docs/Dev_Workstream.md) | **Active** phases, tasks, subtasks — the current sprint |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | **Upcoming** phases (backlog) — future work, prioritized top-down |
+| [`docs/Completed_Task.md`](docs/Completed_Task.md) | **Done** tasks — only end-to-end implementations, not scaffolds |
+
+Workflow config and agent-to-phase mapping: `.claude/factory/`
+
+**Task lifecycle**: `ROADMAP.md` → `Dev_Workstream.md` → `Completed_Task.md`
+
+**Completion rule**: A task is complete only when code is implemented end-to-end (logic working, data flowing). Files created with placeholder/stub code do not count.
+
 ## Conventions
 
 - Frontend types live in `frontend/types/` (one file per domain)
