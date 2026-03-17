@@ -102,11 +102,11 @@ class UserEmailPreference(Base):
 
     # Digest preferences
     daily_digest_enabled = Column(Boolean, default=True, nullable=False)
-    daily_digest_time = Column(Integer, default=9, CheckConstraint("daily_digest_time >= 0 AND daily_digest_time <= 23"))
+    daily_digest_time = Column(Integer, default=9, nullable=False, server_default="9")
 
     weekly_digest_enabled = Column(Boolean, default=False, nullable=False)
-    weekly_digest_day = Column(Integer, default=1, CheckConstraint("weekly_digest_day >= 0 AND weekly_digest_day <= 6"))
-    weekly_digest_time = Column(Integer, default=9, CheckConstraint("weekly_digest_time >= 0 AND weekly_digest_time <= 23"))
+    weekly_digest_day = Column(Integer, default=1, nullable=False, server_default="1")
+    weekly_digest_time = Column(Integer, default=9, nullable=False, server_default="9")
 
     # Unsubscribe
     unsubscribed_at = Column(DateTime)

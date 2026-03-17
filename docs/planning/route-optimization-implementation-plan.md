@@ -407,10 +407,10 @@ CREATE TABLE eta_training_data (
 - **DevOps**: Docker + Auto-scaling setup
 
 ### **Documentation**
-- [API Reference](./docs/api-reference.md)
-- [Deployment Guide](./docs/deployment-guide.md)
-- [Customer Onboarding](./docs/customer-onboarding.md)
-- [Performance Tuning](./docs/performance-tuning.md)
+- API Reference *(Guide coming soon)*
+- Deployment Guide *(Guide coming soon)*
+- Customer Onboarding *(Guide coming soon)*
+- Performance Tuning *(Guide coming soon)*
 
 ---
 

@@ -7,12 +7,11 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
-from sqlalchemy import select, and_, func, delete
+from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.core.database import get_db
-from app.core.cache import cache
 from app.models.saved_search import SavedSearch, SearchAlert, UserEmailPreference
 from app.schemas.saved_search import (
     SavedSearchCreate,
@@ -36,7 +35,6 @@ router = APIRouter(prefix="/saved-searches", tags=["saved-searches"])
 # TODO: Replace with actual user authentication
 async def get_current_user_id() -> UUID:
     """Temporary: Return mock user ID. Replace with actual auth."""
-    from uuid import uuid4
     # In production, this would come from JWT token
     return UUID("00000000-0000-0000-0000-000000000001")
 
@@ -94,7 +92,7 @@ async def list_saved_searches(
         query = select(SavedSearch).where(SavedSearch.user_id == user_id)
 
         if active_only:
-            query = query.where(SavedSearch.is_active == True)
+            query = query.where(SavedSearch.is_active)
 
         query = query.order_by(SavedSearch.created_at.desc())
 

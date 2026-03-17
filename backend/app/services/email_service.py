@@ -5,7 +5,7 @@ SendGrid integration for sending property alert emails.
 """
 from typing import List, Dict, Any, Optional
 from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, To, Content, Personalization
+from sendgrid.helpers.mail import Mail, Email, To, Content
 from jinja2 import Template
 import logging
 

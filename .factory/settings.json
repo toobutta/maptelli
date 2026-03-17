@@ -1,0 +1,24 @@
+{
+  "sessionDefaultSettings": {
+    "model": "custom:MiniMax-2.5-1",
+    "reasoningEffort": "none",
+    "autonomyMode": "auto-low"
+  },
+  "enabledMcpjsonServers": [
+    "postgres",
+    "mapbox",
+    "terraform",
+    "fetch",
+    "memory"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "command": "echo '[Maptelli] Running ${TOOL_NAME}...'",
+        "matcher": "Edit|Create|Execute"
+      }
+    ]
+  },
+  "todoDisplayMode": "inline",
+  "showTokenUsageIndicator": true
+}

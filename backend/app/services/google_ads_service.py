@@ -3,7 +3,7 @@ Google Ads Service
 
 Service for integrating with Google Ads API and Customer Match.
 """
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Tuple
 from datetime import datetime, timedelta
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
@@ -42,7 +42,7 @@ class GoogleAdsService:
         Returns:
             Configured GoogleAdsClient
         """
-        credentials = Credentials(
+        Credentials(
             token=access_token,
             refresh_token=refresh_token,
             client_id=self.client_id,

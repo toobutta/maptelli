@@ -4,10 +4,11 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useMapStore } from '@/lib/stores/map-store'
-import { Map, Layers, Sun, Home, Square, Mountain } from 'lucide-react'
+import { Map, Square, Mountain } from 'lucide-react'
 import type { BasemapStyle, LayerType } from '@/types/map'
+import type { LucideIcon } from 'lucide-react'
 
-const basemapOptions: { value: BasemapStyle; label: string; icon: any }[] = [
+const basemapOptions: { value: BasemapStyle; label: string; icon: LucideIcon }[] = [
   { value: 'satellite', label: 'Satellite', icon: Map },
   { value: 'streets', label: 'Streets', icon: Square },
   { value: 'terrain', label: 'Terrain', icon: Mountain },

@@ -39,6 +39,18 @@ const TerritoryManager: React.FC<TerritoryManagerProps> = ({
   const [newTerritoryName, setNewTerritoryName] = useState('')
   const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null)
 
+  const getRandomTerritoryColor = useCallback((): string => {
+    const colors = [
+      '#10b981', // Green
+      '#3b82f6', // Blue
+      '#f59e0b', // Amber
+      '#ef4444', // Red
+      '#8b5cf6', // Purple
+      '#06b6d4', // Cyan
+    ]
+    return colors[Math.floor(Math.random() * colors.length)]
+  }, [])
+
   const handleSaveTerritory = useCallback(() => {
     if (!newTerritoryName.trim()) return
 
@@ -57,7 +69,7 @@ const TerritoryManager: React.FC<TerritoryManagerProps> = ({
     onTerritoryAdd(newTerritory)
     setNewTerritoryName('')
     onDrawingModeToggle(false)
-  }, [newTerritoryName, onTerritoryAdd, onDrawingModeToggle])
+  }, [newTerritoryName, onTerritoryAdd, onDrawingModeToggle, getRandomTerritoryColor])
 
   const handleEditTerritory = useCallback((territory: Territory) => {
     setEditingTerritory(territory.id)
@@ -75,17 +87,6 @@ const TerritoryManager: React.FC<TerritoryManagerProps> = ({
     setNewTerritoryName('')
   }, [editingTerritory, newTerritoryName, territories, onTerritoryEdit])
 
-  const getRandomTerritoryColor = (): string => {
-    const colors = [
-      '#10b981', // Green
-      '#3b82f6', // Blue
-      '#f59e0b', // Amber
-      '#ef4444', // Red
-      '#8b5cf6', // Purple
-      '#06b6d4', // Cyan
-    ]
-    return colors[Math.floor(Math.random() * colors.length)]
-  }
 
   return (
     <Card className="absolute top-4 left-4 w-80 z-[1000] bg-white shadow-xl border-0 backdrop-blur-sm">

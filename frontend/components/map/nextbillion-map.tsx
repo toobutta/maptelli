@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import nextbillion, { NBMap } from '@nbai/nbmap-gl'
 import '@nbai/nbmap-gl/dist/nextbillion.css'
 
@@ -58,10 +58,10 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<NBMap | null>(null)
-  const [isLoaded, setIsLoaded] = useState(false)
+  const initializedRef = useRef(false)
 
   useEffect(() => {
-    if (!mapContainerRef.current || isLoaded) return
+    if (!mapContainerRef.current || initializedRef.current) return
 
     // Initialize the map
     mapRef.current = new NBMap({
@@ -87,18 +87,18 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
       }
     })
 
-    setIsLoaded(true)
+    initializedRef.current = true
 
     return () => {
       if (mapRef.current) {
         mapRef.current.remove()
       }
     }
-  }, [center, zoom, isLoaded, onMapClick])
+  }, [center, zoom, onMapClick])
 
   // Update markers when they change
   useEffect(() => {
-    if (!mapRef.current || !isLoaded) return
+    if (!mapRef.current || !initializedRef.current) return
 
     // Clear existing markers
     markers.forEach((marker) => {

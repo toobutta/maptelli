@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useCallback } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -67,17 +67,117 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
-  const [isLoaded, setIsLoaded] = useState(false)
+  const initializedRef = useRef(false)
 
   // FREE TILE SERVER CONFIGURATION
   // Replace with your self-hosted tile URL
   const TILE_SERVER_URL = process.env.NEXT_PUBLIC_TILE_SERVER_URL || 'https://tiles.yourdomain.com'
-  
+
   // PMTiles source for ultra-efficient tile serving
   const TILE_SOURCE_URL = process.env.NEXT_PUBLIC_PMTILES_URL || 'https://tiles.yourdomain.com/osm-vector.pmtiles'
 
+  // Helper function to get color based on roof condition
+  const getConditionColor = useCallback((condition: string): string => {
+    switch (condition) {
+      case 'excellent':
+        return '#10b981' // Green
+      case 'good':
+        return '#22c55e' // Light green
+      case 'fair':
+        return '#f59e0b' // Amber
+      case 'poor':
+        return '#ef4444' // Red
+      default:
+        return '#6b7280' // Gray
+    }
+  }, [])
+
+  // Add custom layers for Maptelli features
+  const addCustomLayers = useCallback(() => {
+    if (!mapRef.current) return
+
+    // Add property marker layer
+    mapRef.current.addSource('properties', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: markers.map(marker => ({
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: marker.coordinates
+          },
+          properties: {
+            id: marker.id,
+            ...marker.property
+          }
+        }))
+      }
+    })
+
+    // Add territory layers
+    territories.forEach(() => {
+      // Territory rendering logic here
+    })
+
+    // Add property markers with NEXTBILLION.AI-style styling
+    markers.forEach((marker) => {
+      const el = document.createElement('div')
+      el.className = 'maptelli-property-marker'
+      el.style.cssText = `
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid white;
+        background: ${getConditionColor(marker.property.roofCondition)};
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: white;
+        transition: all 0.2s ease;
+        position: relative;
+        z-index: 10;
+      `
+
+      // Add hover effects like NextBillion
+      el.addEventListener('mouseenter', () => {
+        el.style.transform = 'scale(1.1)'
+        el.style.boxShadow = '0 6px 16px rgba(0,0,0,0.35)'
+      })
+
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = 'scale(1)'
+        el.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25)'
+      })
+
+      el.textContent = marker.property.solarSuitability.toString()
+
+      // Create professional marker
+      new maplibregl.Marker({
+        element: el,
+        anchor: 'center'
+      })
+        .setLngLat(marker.coordinates)
+        .addTo(mapRef.current!)
+
+      // Add click handler with professional feedback
+      el.addEventListener('click', () => {
+        // Add click animation
+        el.style.transform = 'scale(0.95)'
+        setTimeout(() => {
+          el.style.transform = 'scale(1.1)'
+          onMarkerClick && onMarkerClick(marker)
+        }, 100)
+      })
+    })
+  }, [markers, territories, onMarkerClick, getConditionColor])
+
   useEffect(() => {
-    if (!mapContainerRef.current || isLoaded) return
+    if (!mapContainerRef.current || initializedRef.current) return
 
     // Initialize MapLibre GL JS with NEXTBILLION.AI-style styling
     mapRef.current = new maplibregl.Map({
@@ -150,19 +250,20 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
 
     // Handle map load
     mapRef.current.on('load', () => {
-      setIsLoaded(true)
       console.log('✅ Maptelli Scalable Map loaded successfully')
-      
+
       // Add custom layers for properties and territories
       addCustomLayers()
     })
+
+    initializedRef.current = true
 
     return () => {
       if (mapRef.current) {
         mapRef.current.remove()
       }
     }
-  }, [center, zoom, isLoaded, TILE_SERVER_URL, TILE_SOURCE_URL])
+  }, [center, zoom, TILE_SERVER_URL, TILE_SOURCE_URL, addCustomLayers])
 
   // Add custom layers for Maptelli features
   const addCustomLayers = () => {
@@ -243,8 +344,8 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
     if (!mapRef.current || !isLoaded) return
 
     const source = mapRef.current.getSource('properties')
-    if (source) {
-      (source as any).setData({
+    if (source && 'setData' in source) {
+      (source as { setData: (data: GeoJSON.FeatureCollection<GeoJSON.Point>) => void }).setData({
         type: 'FeatureCollection',
         features: markers.map(marker => ({
           type: 'Feature',

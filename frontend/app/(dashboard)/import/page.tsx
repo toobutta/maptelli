@@ -15,7 +15,12 @@ export default function BulkImportPage() {
   const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [result, setResult] = useState<any>(null)
+  const [result, setResult] = useState<{
+    total_rows: number
+    successful: number
+    failed: number
+    errors: { row: number; error: string }[]
+  } | null>(null)
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -49,7 +54,7 @@ export default function BulkImportPage() {
         title: 'Import completed',
         description: `${data.successful} properties imported successfully`,
       })
-    } catch (error) {
+    } catch {
       toast({
         title: 'Import failed',
         description: 'Failed to import properties. Please check your file and try again.',
@@ -200,7 +205,7 @@ export default function BulkImportPage() {
                 <div>
                   <div className="text-sm font-semibold mb-2">Errors:</div>
                   <div className="max-h-48 overflow-y-auto space-y-1">
-                    {result.errors.map((error: any, idx: number) => (
+                    {result.errors.map((error: { row: number; error: string }, idx: number) => (
                       <div
                         key={idx}
                         className="text-xs bg-destructive/10 text-destructive p-2 rounded"

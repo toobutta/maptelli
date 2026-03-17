@@ -3,7 +3,6 @@ Google Ads API Endpoints
 
 REST API for Google Ads Customer Match integration.
 """
-from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy import select, and_, func
@@ -23,7 +22,6 @@ from app.models.google_ads import (
     GoogleAdsAccountStatus,
     AudienceSyncStatus
 )
-from app.models.property import Property
 from app.schemas.google_ads import (
     GoogleAdsAuthURL,
     GoogleAdsOAuthCallback,
@@ -34,7 +32,6 @@ from app.schemas.google_ads import (
     CustomerMatchAudienceResponse,
     CustomerMatchAudienceWithHistory,
     AudienceListResponse,
-    AudienceSyncRequest,
     AudienceSyncResponse,
     AudienceStatistics,
 )
@@ -110,7 +107,7 @@ async def oauth_callback(
         if callback_data.state not in oauth_states:
             raise HTTPException(status_code=400, detail="Invalid state token")
 
-        state_data = oauth_states.pop(callback_data.state)
+        oauth_states.pop(callback_data.state)
 
         # Exchange code for tokens
         flow = Flow.from_client_config(
@@ -287,7 +284,7 @@ async def create_audience(
         query = select(GoogleAdsAccount).where(
             and_(
                 GoogleAdsAccount.user_id == user_id,
-                GoogleAdsAccount.is_active == True,
+                GoogleAdsAccount.is_active,
                 GoogleAdsAccount.status == GoogleAdsAccountStatus.CONNECTED,
             )
         )
@@ -508,7 +505,7 @@ async def get_account_statistics(
         acc_query = select(GoogleAdsAccount).where(
             and_(
                 GoogleAdsAccount.user_id == user_id,
-                GoogleAdsAccount.is_active == True,
+                GoogleAdsAccount.is_active,
             )
         )
         acc_result = await db.execute(acc_query)

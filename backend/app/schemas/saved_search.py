@@ -4,7 +4,7 @@ Saved Search Schemas
 Pydantic schemas for saved search request/response validation.
 """
 from datetime import datetime
-from typing import Optional, List, Any
+from typing import Optional, List
 from uuid import UUID
 from pydantic import BaseModel, Field, EmailStr, field_validator
 

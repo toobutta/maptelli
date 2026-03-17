@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { AISearchBar } from "@/components/search/ai-search-bar"
 
 export function TopNav() {
-  const handleSearch = (query: string, filters: any) => {
+  const handleSearch = (query: string, filters: Record<string, unknown>) => {
     console.log('Search:', query, filters)
   }
 

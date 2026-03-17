@@ -77,4 +77,4 @@ terraform output
 
 ## Deployment
 
-See [Deployment Guide](../deployment/infrastructure.mdx) for detailed instructions.
+Deployment guide coming soon.

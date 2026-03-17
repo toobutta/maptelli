@@ -308,10 +308,10 @@ curl https://cdn.maptelli.com/california.pmtiles
 ## 📞 **SUPPORT & RESOURCES**
 
 ### **Documentation**
-- [Complete Setup Guide](./docs/setup-guide.md)
-- [API Reference](./docs/api-reference.md)
-- [Scaling Guide](./docs/scaling-guide.md)
-- [Security Guide](./docs/security-guide.md)
+- Complete Setup Guide *(coming soon)*
+- API Reference *(coming soon)*
+- Scaling Guide *(coming soon)*
+- Security Guide *(coming soon)*
 
 ### **Community**
 - GitHub Issues: Report bugs and feature requests

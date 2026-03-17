@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Plus, RefreshCw, TrendingUp, Users, Target, AlertCircle } from 'lucide-react'
+import { Plus, RefreshCw, TrendingUp, Users, Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -28,7 +28,7 @@ export default function GoogleAdsIntegrationPage() {
 
   const { data: accounts, isLoading: accountsLoading } = useGoogleAdsAccounts()
   const { data: audiencesData, isLoading: audiencesLoading } = useAudiences({ limit: 100 })
-  const { data: statistics, isLoading: statsLoading } = useAccountStatistics()
+  const { data: statistics } = useAccountStatistics()
   const oauthCallback = useOAuthCallback()
 
   const connectedAccount = accounts?.find(

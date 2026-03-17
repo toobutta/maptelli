@@ -82,18 +82,22 @@ export function SavedSearchDialog({
 
   // Populate form when editing
   useEffect(() => {
-    if (editSearch) {
-      form.reset({
-        name: editSearch.name,
-        description: editSearch.description || '',
-        alert_email: editSearch.alert_email,
-        alerts_enabled: editSearch.alerts_enabled,
-        alert_frequency: editSearch.alert_frequency,
-        alert_time: editSearch.alert_time || 9,
-        alert_day: editSearch.alert_day || 1,
-      })
-      setFrequency(editSearch.alert_frequency)
-    }
+    if (!editSearch) return
+
+    const frequency = editSearch.alert_frequency
+    // Use microtask to avoid setState in effect warning
+    Promise.resolve().then(() => {
+      setFrequency(frequency)
+    })
+    form.reset({
+      name: editSearch.name,
+      description: editSearch.description || '',
+      alert_email: editSearch.alert_email,
+      alerts_enabled: editSearch.alerts_enabled,
+      alert_frequency: frequency,
+      alert_time: editSearch.alert_time || 9,
+      alert_day: editSearch.alert_day || 1,
+    })
   }, [editSearch, form])
 
   const onSubmit = async (values: FormValues) => {

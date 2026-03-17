@@ -4,8 +4,7 @@ Alert Tasks
 Celery tasks for processing saved search alerts.
 """
 from datetime import datetime, timedelta
-from typing import List, Dict, Any
-from sqlalchemy import select, and_, or_
+from sqlalchemy import select, and_
 from sqlalchemy.orm import joinedload
 import logging
 
@@ -14,7 +13,6 @@ from app.core.database import AsyncSessionLocal
 from app.models.saved_search import SavedSearch, SearchAlert, AlertFrequency
 from app.models.property import Property
 from app.services.email_service import email_service
-from app.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +31,8 @@ async def _check_instant_alerts():
             # Get all active saved searches with instant alerts
             query = select(SavedSearch).where(
                 and_(
-                    SavedSearch.is_active == True,
-                    SavedSearch.alerts_enabled == True,
+                    SavedSearch.is_active,
+                    SavedSearch.alerts_enabled,
                     SavedSearch.alert_frequency == AlertFrequency.INSTANT
                 )
             )
@@ -71,8 +69,8 @@ async def _process_daily_alerts():
             # Get saved searches with daily alerts scheduled for this hour
             query = select(SavedSearch).where(
                 and_(
-                    SavedSearch.is_active == True,
-                    SavedSearch.alerts_enabled == True,
+                    SavedSearch.is_active,
+                    SavedSearch.alerts_enabled,
                     SavedSearch.alert_frequency == AlertFrequency.DAILY,
                     SavedSearch.alert_time == current_hour
                 )
@@ -111,8 +109,8 @@ async def _process_weekly_alerts():
             # Get saved searches with weekly alerts for this day/hour
             query = select(SavedSearch).where(
                 and_(
-                    SavedSearch.is_active == True,
-                    SavedSearch.alerts_enabled == True,
+                    SavedSearch.is_active,
+                    SavedSearch.alerts_enabled,
                     SavedSearch.alert_frequency == AlertFrequency.WEEKLY,
                     SavedSearch.alert_day == current_day,
                     SavedSearch.alert_time == current_hour
@@ -152,8 +150,8 @@ async def _process_monthly_alerts():
             # Get saved searches with monthly alerts for this day/hour
             query = select(SavedSearch).where(
                 and_(
-                    SavedSearch.is_active == True,
-                    SavedSearch.alerts_enabled == True,
+                    SavedSearch.is_active,
+                    SavedSearch.alerts_enabled,
                     SavedSearch.alert_frequency == AlertFrequency.MONTHLY,
                     SavedSearch.alert_day == current_day,
                     SavedSearch.alert_time == current_hour

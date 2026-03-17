@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -131,7 +131,7 @@ export default function DashboardPage() {
         <CardContent>
           {data.recent_activity.length > 0 ? (
             <div className="space-y-3">
-              {data.recent_activity.map((activity: any) => (
+              {data.recent_activity.map((activity: { id: string; name: string; created_at: string; new_matches: number }) => (
                 <div key={activity.id} className="flex items-center justify-between p-3 rounded border">
                   <div>
                     <div className="font-medium">{activity.name}</div>

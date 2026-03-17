@@ -11,7 +11,7 @@ import { useCreateTerritory } from '@/lib/hooks/use-territories'
 import type { TerritoryType } from '@/types/territory'
 
 interface TerritoryDrawControlsProps {
-  onDrawComplete: (territory: any) => void
+  onDrawComplete: (territory: { name: string; bounds: { northeast: [number, number]; southwest: [number, number] }; color: string }) => void
 }
 
 export function TerritoryDrawControls({ onDrawComplete }: TerritoryDrawControlsProps) {

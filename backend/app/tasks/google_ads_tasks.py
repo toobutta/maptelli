@@ -12,7 +12,6 @@ import logging
 from app.tasks.celery_app import celery_app
 from app.core.database import AsyncSessionLocal
 from app.models.google_ads import (
-    GoogleAdsAccount,
     CustomerMatchAudience,
     AudienceSyncHistory,
     AudienceSyncStatus,
@@ -286,7 +285,7 @@ async def _process_auto_sync_audiences():
             # Get audiences due for sync
             query = select(CustomerMatchAudience).where(
                 and_(
-                    CustomerMatchAudience.auto_sync_enabled == True,
+                    CustomerMatchAudience.auto_sync_enabled,
                     CustomerMatchAudience.next_sync_at <= datetime.utcnow(),
                 )
             )

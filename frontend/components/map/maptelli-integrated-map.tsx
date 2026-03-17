@@ -6,13 +6,10 @@ import PropertyInfoPanel from './property-info-panel'
 import TerritoryManager from './territory-manager'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { 
-  Map, 
-  Search, 
-  Filter, 
-  Layers,
-  ZoomIn,
-  ZoomOut,
+import { Badge } from '@/components/ui/badge'
+import {
+  Map,
+  Search,
   Maximize2,
   Minimize2
 } from 'lucide-react'

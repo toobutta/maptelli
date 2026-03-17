@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { format } from 'date-fns'
 import {
   Card,
@@ -76,7 +75,7 @@ export function AudienceCard({ audience }: AudienceCardProps) {
         title: 'Sync started',
         description: 'Your audience is being synced to Google Ads.',
       })
-    } catch (error) {
+    } catch {
       toast({
         title: 'Sync failed',
         description: 'Failed to start sync. Please try again.',

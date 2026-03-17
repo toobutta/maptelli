@@ -1,7 +1,6 @@
 """
 Bulk Property Import API Endpoints
 """
-from typing import List
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession

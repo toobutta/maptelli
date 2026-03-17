@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useCallback, useEffect } from 'react'
+import { useRef, useCallback } from 'react'
 import Map, { MapRef, NavigationControl, ScaleControl } from 'react-map-gl/maplibre'
 import type { MapLayerMouseEvent } from 'maplibre-gl'
 import { useMapStore } from '@/lib/stores/map-store'
@@ -13,11 +13,21 @@ interface MapContainerProps {
   className?: string
 }
 
+interface MoveEvent {
+  viewState: {
+    latitude: number
+    longitude: number
+    zoom: number
+    bearing: number
+    pitch: number
+  }
+}
+
 export function MapContainer({ onMapClick, children, className }: MapContainerProps) {
   const mapRef = useRef<MapRef>(null)
   const { viewport, basemap, setViewport } = useMapStore()
 
-  const handleMove = useCallback((evt: any) => {
+  const handleMove = useCallback((evt: MoveEvent) => {
     setViewport({
       latitude: evt.viewState.latitude,
       longitude: evt.viewState.longitude,

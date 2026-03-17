@@ -50,7 +50,7 @@ async def get_dashboard_analytics(
 
         # Saved Searches Statistics
         saved_searches_query = select(func.count(SavedSearch.id)).where(
-            SavedSearch.user_id == user_id, SavedSearch.is_active == True
+            SavedSearch.user_id == user_id, SavedSearch.is_active
         )
         saved_searches = await db.execute(saved_searches_query)
         saved_searches_count = saved_searches.scalar()
@@ -58,8 +58,8 @@ async def get_dashboard_analytics(
         # Active alerts (alerts_enabled=true)
         active_alerts_query = select(func.count(SavedSearch.id)).where(
             SavedSearch.user_id == user_id,
-            SavedSearch.is_active == True,
-            SavedSearch.alerts_enabled == True,
+            SavedSearch.is_active,
+            SavedSearch.alerts_enabled,
         )
         active_alerts = await db.execute(active_alerts_query)
         active_alerts_count = active_alerts.scalar()
@@ -79,7 +79,7 @@ async def get_dashboard_analytics(
         # Google Ads Statistics
         google_ads_account_query = select(GoogleAdsAccount).where(
             GoogleAdsAccount.user_id == user_id,
-            GoogleAdsAccount.is_active == True,
+            GoogleAdsAccount.is_active,
         )
         google_ads_account = await db.execute(google_ads_account_query)
         google_ads_connected = google_ads_account.scalar_one_or_none() is not None
@@ -99,7 +99,7 @@ async def get_dashboard_analytics(
 
         # Territory Statistics
         territories_query = select(func.count(Territory.id)).where(
-            Territory.user_id == user_id, Territory.is_active == True
+            Territory.user_id == user_id, Territory.is_active
         )
         territories = await db.execute(territories_query)
         territories_count = territories.scalar()
@@ -107,7 +107,7 @@ async def get_dashboard_analytics(
         # Total properties in territories (sum of cached counts)
         territory_properties_query = select(
             func.sum(Territory.property_count)
-        ).where(Territory.user_id == user_id, Territory.is_active == True)
+        ).where(Territory.user_id == user_id, Territory.is_active)
         territory_properties = await db.execute(territory_properties_query)
         territory_properties_count = territory_properties.scalar() or 0
 

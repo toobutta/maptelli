@@ -67,7 +67,7 @@ export function AudienceBuilder({ isOpen, onClose, onComplete }: AudienceBuilder
                     <label className="text-sm text-muted-foreground">Property Type</label>
                     <select
                       className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
-                      onChange={(e) => setFilters({ ...filters, property_type: e.target.value as any })}
+                      onChange={(e) => setFilters({ ...filters, property_type: e.target.value as 'residential' | 'commercial' })}
                     >
                       <option value="">All</option>
                       <option value="residential">Residential</option>
@@ -85,10 +85,10 @@ export function AudienceBuilder({ isOpen, onClose, onComplete }: AudienceBuilder
                           className="cursor-pointer capitalize hover:bg-primary hover:text-primary-foreground"
                           onClick={() => {
                             const current = filters.roof_condition || []
-                            const updated = current.includes(condition as any)
+                            const updated = current.includes(condition as 'excellent' | 'good' | 'fair' | 'poor')
                               ? current.filter(c => c !== condition)
-                              : [...current, condition as any]
-                            setFilters({ ...filters, roof_condition: updated as any })
+                              : [...current, condition as 'excellent' | 'good' | 'fair' | 'poor']
+                            setFilters({ ...filters, roof_condition: updated })
                           }}
                         >
                           {condition}

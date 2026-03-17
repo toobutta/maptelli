@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, Integer, Text, DateTime, ForeignKey, Enum, Boolean, Date, DECIMAL, CheckConstraint
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Enum, Boolean, Date, DECIMAL, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from geoalchemy2 import Geometry

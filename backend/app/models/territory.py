@@ -5,9 +5,8 @@ Database models for custom territory drawing and management.
 """
 from datetime import datetime
 from enum import Enum as PyEnum
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, JSON, ForeignKey, Enum, Float
+from sqlalchemy import Column, String, Boolean, DateTime, Integer, JSON, Enum, Float
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
 from geoalchemy2 import Geometry
 import uuid
 

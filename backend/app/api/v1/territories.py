@@ -3,12 +3,10 @@ Territory API Endpoints
 
 REST API for territory drawing and management.
 """
-from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from geoalchemy2.functions import ST_AsGeoJSON, ST_GeomFromGeoJSON, ST_Contains, ST_Intersects
 from datetime import datetime
 import json
 import logging
@@ -23,7 +21,6 @@ from app.schemas.territory import (
     TerritoryListResponse,
     TerritoryPropertyCount,
     SavedTerritoryGroupCreate,
-    SavedTerritoryGroupUpdate,
     SavedTerritoryGroupResponse,
     TerritoryGroupListResponse,
 )
@@ -99,7 +96,7 @@ async def list_territories(
         query = select(Territory).where(Territory.user_id == user_id)
 
         if active_only:
-            query = query.where(Territory.is_active == True)
+            query = query.where(Territory.is_active)
 
         query = query.order_by(Territory.created_at.desc())
 

@@ -1,15 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, or_, func
+from sqlalchemy import select, and_, func
 from sqlalchemy.orm import joinedload
-from typing import List, Optional
 from uuid import UUID
-import json
 
 from app.core.database import get_db
 from app.core.cache import cache
 from app.core.config import settings
-from app.models.property import Property, RoofIQAnalysis, SolarFitAnalysis, DrivewayProAnalysis, PermitScopeAnalysis
+from app.models.property import Property, RoofIQAnalysis, SolarFitAnalysis
 from app.schemas.property import PropertyFilters, PropertyResponse, PropertySearchResponse, RoofIQData, SolarFitData
 
 router = APIRouter(prefix="/properties", tags=["properties"])

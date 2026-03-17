@@ -49,16 +49,17 @@ export function PropertyMarkers({ properties, onPropertyClick }: PropertyMarkers
 
   return (
     <>
-      {clusters.map((cluster) => {
-        const [longitude, latitude] = cluster.geometry.coordinates
-        const { cluster: isCluster, point_count: pointCount } = cluster.properties as any
+      {clusters.map((clusterItem) => {
+        const [longitude, latitude] = clusterItem.geometry.coordinates
+        const properties = clusterItem.properties as Record<string, unknown>
+        const { cluster: isCluster, point_count: pointCount } = properties
 
         if (isCluster) {
           const size = 30 + (pointCount / properties.length) * 40
 
           return (
             <Marker
-              key={`cluster-${cluster.id}`}
+              key={`cluster-${clusterItem.id}`}
               latitude={latitude}
               longitude={longitude}
             >

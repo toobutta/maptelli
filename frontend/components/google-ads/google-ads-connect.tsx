@@ -30,7 +30,7 @@ export function GoogleAdsConnect() {
         // Redirect to Google OAuth
         window.location.href = result.data.auth_url
       }
-    } catch (error) {
+    } catch {
       toast({
         title: 'Connection failed',
         description: 'Failed to initiate Google Ads connection.',
@@ -61,7 +61,7 @@ export function GoogleAdsConnect() {
         title: 'Account connected',
         description: 'Your Google Ads account is now connected and ready to use.',
       })
-    } catch (error) {
+    } catch {
       toast({
         title: 'Connection failed',
         description: 'Failed to connect account. Please check your Customer ID and try again.',
@@ -83,7 +83,7 @@ export function GoogleAdsConnect() {
           {!pendingAccount ? (
             <>
               <div className="space-y-2">
-                <h3 className="font-semibold">What you'll need:</h3>
+                <h3 className="font-semibold">What you&apos;ll need:</h3>
                 <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
                   <li>A Google Ads account with Customer Match access</li>
                   <li>Your 10-digit Google Ads Customer ID (e.g., 123-456-7890)</li>

@@ -1,0 +1,12 @@
+# CodeQL configuration for maptelli
+# Used by GitHub Code Scanning and CodeQL extension
+name: maptelli
+
+paths:
+  - Maptelli/backend/
+
+paths-ignore:
+  - '**/node_modules'
+  - '**/__pycache__'
+  - '**/.venv'
+  - '**/venv'

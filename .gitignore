@@ -14,8 +14,7 @@ node_modules/
 */coverage
 
 # Next.js
-/.next/
-*/*/next/
+.next/
 /out/
 */out/
 
