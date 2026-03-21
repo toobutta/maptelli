@@ -1,15 +1,29 @@
 # Maptelli — Development Roadmap (Backlog)
 
-> **Last Updated**: 2026-03-17
+> **Last Updated**: 2026-03-19
 > **Status**: Backlog — phases move to `Dev_Workstream.md` when development begins
 
 This contains all planned but not-yet-active development phases. Items are prioritized top-down. When a phase is ready to start, move it to `Dev_Workstream.md` with detailed subtasks.
 
 ---
 
+## Agent Modes (Product Offering)
+
+**Depends on**: MVP complete (map features, property visualization, territory intelligence all built, auth implemented)
+**Estimated effort**: 2–3 weeks
+**Note**: Agent Modes is a **product offering**, not a development task. The underlying map features it surfaces must exist first. Moved here from active workstream on 2026-03-19.
+
+### Mode Switcher
+- Agent mode dropdown in top bar (Roofer/Solar, Driveway, City/Inspector, Investor, HOA)
+- Mode-specific layer presets and color coding
+- Mode-specific default filters
+- Persist selected mode in Zustand store
+
+---
+
 ## Phase 3: AI Product Pipelines — Residential Intelligence
 
-**Depends on**: Phase 1 (auth, tests) + Phase 2 (property detail tabs)
+**Depends on**: MVP complete (map UI, tests, auth) + property detail tabs
 **Estimated effort**: 6–8 weeks
 **Source**: `docs/strategy/DEVELOPMENT_ROADMAP.md` Phase 2, `docs/strategy/AI_DEVELOPMENT_STRATEGY.md` Agents 6–9
 
