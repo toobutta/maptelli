@@ -143,7 +143,7 @@ export function AudienceDialog({
                 {currentFilters.city && <div>City: {currentFilters.city}</div>}
                 {currentFilters.state && <div>State: {currentFilters.state}</div>}
                 {currentFilters.property_type && (
-                  <div>Property Type: {currentFilters.property_type.join(', ')}</div>
+                  <div>Property Type: {currentFilters.property_type}</div>
                 )}
                 {!currentFilters.city && !currentFilters.state && !currentFilters.property_type && (
                   <div>No filters applied - all properties will be included</div>

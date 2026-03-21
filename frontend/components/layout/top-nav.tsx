@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { AISearchBar } from "@/components/search/ai-search-bar"
+import type { PropertyFilters } from "@/types/property"
 
 export function TopNav() {
-  const handleSearch = (query: string, filters: Record<string, unknown>) => {
+  const handleSearch = (query: string, filters: PropertyFilters) => {
     console.log('Search:', query, filters)
   }
 
