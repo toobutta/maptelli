@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import nextbillion, { NBMap } from '@nbai/nbmap-gl'
 import '@nbai/nbmap-gl/dist/nextbillion.css'
 
@@ -59,6 +59,7 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<NBMap | null>(null)
   const initializedRef = useRef(false)
+  const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
     if (!mapContainerRef.current || initializedRef.current) return
@@ -81,10 +82,15 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
     mapRef.current.addControl(new nextbillion.maps.FullscreenControl())
 
     // Map click event
-    mapRef.current.on('click', (e) => {
+    mapRef.current.on('click', (e: any) => {
+      if (!mapRef.current) return
       if (onMapClick && e.lngLat) {
         onMapClick([e.lngLat.lng, e.lngLat.lat])
       }
+    })
+
+    mapRef.current.on('load', () => {
+      setIsLoaded(true)
     })
 
     initializedRef.current = true
@@ -99,9 +105,11 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
   // Update markers when they change
   useEffect(() => {
     if (!mapRef.current || !initializedRef.current) return
+    if (!mapRef.current) return
 
     // Clear existing markers
     markers.forEach((marker) => {
+      if (!mapRef.current) return
       const existingMarker = document.getElementById(`marker-${marker.id}`)
       if (existingMarker) {
         existingMarker.remove()
@@ -110,6 +118,7 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
 
     // Add new markers
     markers.forEach((marker) => {
+      if (!mapRef.current) return
       const markerElement = document.createElement('div')
       markerElement.id = `marker-${marker.id}`
       markerElement.className = 'maptelli-marker'
@@ -138,9 +147,11 @@ const MaptelliNextBillionMap: React.FC<NextBillionMapProps> = ({
   // Update territories when they change
   useEffect(() => {
     if (!mapRef.current || !isLoaded) return
+    if (!mapRef.current) return
 
     // Add territories as polygons
     territories.forEach((territory) => {
+      if (!mapRef.current) return
       const { bounds } = territory
       const polygon = [
         [bounds.southwest[0], bounds.northeast[1]], // top-left

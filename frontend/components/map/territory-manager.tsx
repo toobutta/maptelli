@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { 
-  Draw, 
+  Pencil, 
   Square, 
   Trash2, 
   Save, 
@@ -105,7 +105,7 @@ const TerritoryManager: React.FC<TerritoryManagerProps> = ({
               onClick={() => onDrawingModeToggle(!isDrawingMode)}
               className="flex-1"
             >
-              <Draw className="h-4 w-4 mr-1" />
+              <Pencil className="h-4 w-4 mr-1" />
               {isDrawingMode ? 'Drawing...' : 'Draw Territory'}
             </Button>
             <Button variant="outline" size="sm">
@@ -166,7 +166,6 @@ const TerritoryManager: React.FC<TerritoryManagerProps> = ({
                           <Input
                             value={newTerritoryName}
                             onChange={(e) => setNewTerritoryName(e.target.value)}
-                            size="sm"
                             className="h-6 text-xs"
                             autoFocus
                             onKeyPress={(e) => {

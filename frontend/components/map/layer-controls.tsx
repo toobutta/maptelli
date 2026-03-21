@@ -11,7 +11,7 @@ import type { LucideIcon } from 'lucide-react'
 const basemapOptions: { value: BasemapStyle; label: string; icon: LucideIcon }[] = [
   { value: 'satellite', label: 'Satellite', icon: Map },
   { value: 'streets', label: 'Streets', icon: Square },
-  { value: 'terrain', label: 'Terrain', icon: Mountain },
+  { value: 'outdoors', label: 'Outdoors', icon: Mountain },
 ]
 
 const layerOptions: { value: LayerType; label: string }[] = [

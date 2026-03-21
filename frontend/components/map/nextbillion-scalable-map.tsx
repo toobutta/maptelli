@@ -68,6 +68,7 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const initializedRef = useRef(false)
+  const [isLoaded, setIsLoaded] = useState(false)
 
   // FREE TILE SERVER CONFIGURATION
   // Replace with your self-hosted tile URL
@@ -108,7 +109,7 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
             coordinates: marker.coordinates
           },
           properties: {
-            id: marker.id,
+            markerId: marker.id,
             ...marker.property
           }
         }))
@@ -250,9 +251,7 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
 
     // Handle map load
     mapRef.current.on('load', () => {
-      console.log('✅ Maptelli Scalable Map loaded successfully')
-
-      // Add custom layers for properties and territories
+      setIsLoaded(true)
       addCustomLayers()
     })
 
@@ -264,80 +263,6 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
       }
     }
   }, [center, zoom, TILE_SERVER_URL, TILE_SOURCE_URL, addCustomLayers])
-
-  // Add custom layers for Maptelli features
-  const addCustomLayers = () => {
-    if (!mapRef.current) return
-
-    // Add property marker layer
-    mapRef.current.addSource('properties', {
-      type: 'geojson',
-      data: {
-        type: 'FeatureCollection',
-        features: markers.map(marker => ({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: marker.coordinates
-          },
-          properties: {
-            id: marker.id,
-            ...marker.property
-          }
-        }))
-      }
-    })
-
-    // Add territory layers
-    territories.forEach((territory, index) => {
-      const sourceId = `territory-${territory.id}`
-      const layerId = `territory-fill-${territory.id}`
-      const borderId = `territory-border-${territory.id}`
-
-      // Add territory source
-      mapRef.current?.addSource(sourceId, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          geometry: {
-            type: 'Polygon',
-            coordinates: [[
-              [territory.bounds.southwest[0], territory.bounds.northeast[1]],
-              [territory.bounds.northeast[0], territory.bounds.northeast[1]],
-              [territory.bounds.northeast[0], territory.bounds.southwest[1]],
-              [territory.bounds.southwest[0], territory.bounds.southwest[1]]
-            ]]
-          },
-          properties: {
-            name: territory.name,
-            id: territory.id
-          }
-        }
-      })
-
-      // Add fill layer
-      mapRef.current?.addLayer({
-        id: layerId,
-        type: 'fill',
-        source: sourceId,
-        paint: {
-          'fill-color': territory.color,
-          'fill-opacity': 0.3
-        }
-      })
-
-      // Add border layer
-      mapRef.current?.addLayer({
-        id: borderId,
-        type: 'line',
-        source: sourceId,
-        paint: {
-          'line-color': territory.color,
-          'line-width': 2
-        }
-      })
-    })
-  }
 
   // Update markers when they change
   useEffect(() => {
@@ -354,7 +279,7 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
             coordinates: marker.coordinates
           },
           properties: {
-            id: marker.id,
+            markerId: marker.id,
             ...marker.property
           }
         }))
@@ -416,22 +341,6 @@ const MaptelliScalableMap: React.FC<ScalableMapProps> = ({
       })
     })
   }, [markers, isLoaded, onMarkerClick])
-
-  // Helper function to get color based on roof condition
-  const getConditionColor = (condition: string): string => {
-    switch (condition) {
-      case 'excellent':
-        return '#10b981' // Green
-      case 'good':
-        return '#22c55e' // Light green
-      case 'fair':
-        return '#f59e0b' // Amber
-      case 'poor':
-        return '#ef4444' // Red
-      default:
-        return '#6b7280' // Gray
-    }
-  }
 
   return (
     <div

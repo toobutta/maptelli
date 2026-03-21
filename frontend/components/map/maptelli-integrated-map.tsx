@@ -1,86 +1,105 @@
 'use client'
 
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback } from 'react'
 import MaptelliScalableMap from './nextbillion-scalable-map'
 import PropertyInfoPanel from './property-info-panel'
 import TerritoryManager from './territory-manager'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { useProperties } from '@/lib/hooks/use-properties'
+import { useTerritories } from '@/lib/hooks/use-territories'
+import { useMapStore } from '@/lib/stores/map-store'
 import {
   Map,
   Search,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Loader2
 } from 'lucide-react'
 import type { PropertyMarker, Territory } from './nextbillion-map'
-
-// Mock data for demonstration
-const mockProperties: PropertyMarker[] = [
-  {
-    id: '1',
-    coordinates: [-118.324569, 34.08572],
-    property: {
-      id: 'prop-1',
-      address: '1234 Main St, Los Angeles, CA 90210',
-      roofCondition: 'excellent',
-      solarSuitability: 85,
-      price: 750000,
-      type: 'residential'
-    }
-  },
-  {
-    id: '2',
-    coordinates: [-118.320000, 34.090000],
-    property: {
-      id: 'prop-2',
-      address: '5678 Oak Ave, Los Angeles, CA 90210',
-      roofCondition: 'good',
-      solarSuitability: 72,
-      price: 625000,
-      type: 'residential'
-    }
-  },
-  {
-    id: '3',
-    coordinates: [-118.330000, 34.080000],
-    property: {
-      id: 'prop-3',
-      address: '9012 Business Blvd, Los Angeles, CA 90210',
-      roofCondition: 'fair',
-      solarSuitability: 45,
-      type: 'commercial'
-    }
-  }
-]
-
-const mockTerritories: Territory[] = [
-  {
-    id: 'territory-1',
-    name: 'Beverly Hills District',
-    bounds: {
-      northeast: [-118.320000, 34.090000],
-      southwest: [-118.340000, 34.070000]
-    },
-    color: '#10b981'
-  }
-]
+import type { Property } from '@/types/property'
+import type { Territory as TerritoryType } from '@/types/territory'
 
 interface MaptelliIntegratedMapProps {
   className?: string
   height?: string
 }
 
+/**
+ * Maps real Property type to PropertyMarker for map display
+ */
+function mapPropertyToMarker(property: Property): PropertyMarker {
+  return {
+    id: property.id,
+    coordinates: [property.longitude, property.latitude],
+    property: {
+      id: property.id,
+      address: property.address,
+      roofCondition: property.roofiq?.condition ?? 'unknown',
+      solarSuitability: property.solarfit?.score ?? 0,
+      price: undefined,
+      type: property.property_type,
+    },
+  }
+}
+
+/**
+ * Maps real Territory type to the map's Territory format
+ * Extracts bounds from GeoJSON polygon geometry
+ */
+function mapTerritoryToMap(territory: TerritoryType): Territory {
+  const coords = territory.geometry.coordinates[0]
+  if (!coords || coords.length < 2) {
+    // Fallback bounds if geometry is invalid
+    return {
+      id: territory.id,
+      name: territory.name,
+      bounds: {
+        northeast: [-118.3, 34.1],
+        southwest: [-118.4, 34.0],
+      },
+      color: territory.color,
+    }
+  }
+
+  // Find min/max lat/lng from polygon coordinates
+  let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity
+  for (const [lng, lat] of coords) {
+    if (lng < minLng) minLng = lng
+    if (lng > maxLng) maxLng = lng
+    if (lat < minLat) minLat = lat
+    if (lat > maxLat) maxLat = lat
+  }
+
+  return {
+    id: territory.id,
+    name: territory.name,
+    bounds: {
+      northeast: [maxLng, maxLat],
+      southwest: [minLng, minLat],
+    },
+    color: territory.color,
+  }
+}
+
 const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
   className = '',
   height = '500px'
 }) => {
-  const [properties, setProperties] = useState<PropertyMarker[]>(mockProperties)
-  const [territories, setTerritories] = useState<Territory[]>(mockTerritories)
+  const { filters, setFilters } = useMapStore()
   const [selectedProperty, setSelectedProperty] = useState<PropertyMarker | null>(null)
   const [isDrawingMode, setIsDrawingMode] = useState(false)
   const [isMapFullscreen, setIsMapFullscreen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  // Use React Query hooks for real data
+  const { data: propertiesData, isLoading: isLoadingProperties } = useProperties(filters)
+  const { data: territoriesData, isLoading: isLoadingTerritories } = useTerritories()
+
+  // Map real data to map types
+  const mappedProperties: PropertyMarker[] = propertiesData?.properties?.map(mapPropertyToMarker) ?? []
+  const mappedTerritories: Territory[] = territoriesData?.territories?.map(mapTerritoryToMap) ?? []
 
   const handlePropertyClick = useCallback((marker: PropertyMarker) => {
     setSelectedProperty(marker)
@@ -95,19 +114,18 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
   }, [isDrawingMode])
 
   const handleTerritoryAdd = useCallback((territory: Omit<Territory, 'id'>) => {
-    const newTerritory: Territory = {
-      ...territory,
-      id: `territory-${Date.now()}`
-    }
-    setTerritories(prev => [...prev, newTerritory])
+    // This would call the createTerritory mutation - stub for now
+    console.log('Territory add requested:', territory)
   }, [])
 
   const handleTerritoryEdit = useCallback((territory: Territory) => {
-    setTerritories(prev => prev.map(t => t.id === territory.id ? territory : t))
+    // This would call the updateTerritory mutation - stub for now
+    console.log('Territory edit requested:', territory)
   }, [])
 
   const handleTerritoryDelete = useCallback((territoryId: string) => {
-    setTerritories(prev => prev.filter(t => t.id !== territoryId))
+    // This would call the deleteTerritory mutation - stub for now
+    console.log('Territory delete requested:', territoryId)
   }, [])
 
   const handleDrawingModeToggle = useCallback((enabled: boolean) => {
@@ -115,16 +133,12 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
   }, [])
 
   const handleSearchProperties = useCallback(() => {
-    if (!searchQuery.trim()) {
-      setProperties(mockProperties)
-      return
-    }
-
-    const filtered = mockProperties.filter(property =>
-      property.property.address.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-    setProperties(filtered)
-  }, [searchQuery])
+    // Wire search to useMapStore filters instead of local state
+    setFilters({
+      ...filters,
+      city: searchQuery.trim() || undefined,
+    })
+  }, [searchQuery, filters, setFilters])
 
   return (
     <div className={`relative ${className}`} style={{ height }}>
@@ -135,9 +149,12 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
             <div className="flex items-center space-x-2">
               <Map className="h-5 w-5 text-primary-600" />
               <h3 className="font-semibold text-gray-900">Maptelli Map</h3>
-              <Badge variant="secondary" className="text-xs">
-                Professional UI/UX
-              </Badge>
+              {isLoadingProperties && (
+                <Badge variant="secondary" className="text-xs">
+                  <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                  Loading
+                </Badge>
+              )}
             </div>
           </div>
 
@@ -150,7 +167,7 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-48 px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                onKeyPress={(e) => e.key === 'Enter' && handleSearchProperties()}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearchProperties()}
               />
               <Button
                 onClick={handleSearchProperties}
@@ -188,8 +205,8 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
           className="w-full h-full"
           center={{ lat: 34.08572, lng: -118.324569 }}
           zoom={12}
-          markers={properties}
-          territories={territories}
+          markers={mappedProperties}
+          territories={mappedTerritories}
           onMarkerClick={handlePropertyClick}
           onMapClick={handleMapClick}
         />
@@ -203,7 +220,7 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
 
       {/* Territory Manager */}
       <TerritoryManager
-        territories={territories}
+        territories={mappedTerritories}
         onTerritoryAdd={handleTerritoryAdd}
         onTerritoryEdit={handleTerritoryEdit}
         onTerritoryDelete={handleTerritoryDelete}
@@ -239,15 +256,15 @@ const MaptelliIntegratedMap: React.FC<MaptelliIntegratedMapProps> = ({
       {/* Status Bar */}
       <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm rounded-lg px-3 py-2 shadow-xl border-0">
         <div className="flex items-center space-x-4 text-xs text-gray-600">
-          <span>Properties: {properties.length}</span>
-          <span>Territories: {territories.length}</span>
+          <span>Properties: {propertiesData?.total ?? mappedProperties.length}</span>
+          <span>Territories: {territoriesData?.total ?? mappedTerritories.length}</span>
           {isDrawingMode && (
             <Badge variant="destructive" className="text-xs">
               Drawing Mode
             </Badge>
           )}
           <Badge variant="outline" className="text-xs">
-            FREE Backend
+            LIVE Data
           </Badge>
         </div>
       </div>
