@@ -43,8 +43,9 @@ pip install -r requirements.txt
 
 3. Configure environment:
 ```bash
-cp .env.example .env
-# Edit .env with your database credentials
+# Secrets are loaded from Infisical - see CLAUDE.md "Secrets Management" section
+# For local development, run with Infisical:
+npx @infisical/cli run --env=development -- uvicorn app.main:app --reload
 ```
 
 4. Create database:

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Security
-    SECRET_KEY: str = "your-secret-key-change-in-production"
+    SECRET_KEY: str  # REQUIRED — generate with: openssl rand -hex 32
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     GOOGLE_ADS_CLIENT_SECRET: Optional[str] = None
     GOOGLE_ADS_DEVELOPER_TOKEN: Optional[str] = None
     GOOGLE_ADS_REDIRECT_URI: str = "http://localhost:3000/settings/integrations/google-ads/callback"
+
+    # Geocoding
+    GEOCODIO_API_KEY: Optional[str] = None
+    HERE_API_KEY: Optional[str] = None
 
     # Pagination
     DEFAULT_PAGE_SIZE: int = 100
