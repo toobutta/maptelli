@@ -71,8 +71,8 @@ export default function PropertyComparisonPage() {
 
                   {property.roofiq && (
                     <div>
-                      <div className="text-sm text-muted-foreground">RoofIQ Score</div>
-                      <div className="text-2xl font-bold">{property.roofiq.score}/100</div>
+                      <div className="text-sm text-muted-foreground">Roof Condition</div>
+                      <div className="text-2xl font-bold capitalize">{property.roofiq.condition}</div>
                     </div>
                   )}
 
@@ -80,7 +80,7 @@ export default function PropertyComparisonPage() {
                     <div>
                       <div className="text-sm text-muted-foreground">Solar Score</div>
                       <div className="text-2xl font-bold">
-                        {property.solarfit.solar_score}/100
+                        {property.solarfit.score}/100
                       </div>
                     </div>
                   )}

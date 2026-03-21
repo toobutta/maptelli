@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Search, AlertCircle } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { Plus, Search, AlertCircle, Filter, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { SavedSearchCard } from '@/components/saved-search/saved-search-card'
 import { SavedSearchDialog } from '@/components/saved-search/saved-search-dialog'
 import { useSavedSearches } from '@/lib/hooks/use-saved-searches'
@@ -13,10 +15,59 @@ import { useMapStore } from '@/lib/stores/map-store'
 import type { SavedSearch } from '@/types/saved-search'
 
 export default function SavedSearchesPage() {
-  const { filters } = useMapStore()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const { filters, setFilters } = useMapStore()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingSearch, setEditingSearch] = useState<SavedSearch | undefined>()
   const [searchQuery, setSearchQuery] = useState('')
+
+  // Sync URL params to filter state on mount and param change
+  useEffect(() => {
+    const propertyType = searchParams.get('property_type')
+    const roofCondition = searchParams.get('roof_condition')
+    const solarScoreMin = searchParams.get('solar_score_min')
+    const city = searchParams.get('city')
+    const county = searchParams.get('county')
+
+    // Build filters from URL if present
+    const urlFilters: Record<string, unknown> = {}
+    if (propertyType) urlFilters.property_type = propertyType as 'residential' | 'commercial'
+    if (roofCondition) urlFilters.roof_condition = roofCondition.split(',')
+    if (solarScoreMin) urlFilters.solar_score_min = parseInt(solarScoreMin)
+    if (city) urlFilters.city = city
+    if (county) urlFilters.county = county
+
+    // Only update if we have URL filters and they differ from current
+    if (Object.keys(urlFilters).length > 0) {
+      setFilters(urlFilters)
+    }
+  }, [searchParams, setFilters])
+
+  // Check if we have active filters from URL
+  const hasActiveFilters = Boolean(
+    filters.property_type || 
+    filters.roof_condition?.length || 
+    filters.solar_score_min || 
+    filters.city || 
+    filters.county
+  )
+
+  // Get active filter summary for display
+  const getActiveFilterSummary = () => {
+    const summary: string[] = []
+    if (filters.property_type) summary.push(`Type: ${filters.property_type}`)
+    if (filters.roof_condition?.length) summary.push(`Roof: ${filters.roof_condition.join(', ')}`)
+    if (filters.solar_score_min) summary.push(`Solar: ${filters.solar_score_min}+`)
+    if (filters.city) summary.push(`City: ${filters.city}`)
+    if (filters.county) summary.push(`County: ${filters.county}`)
+    return summary
+  }
+
+  const clearFilters = () => {
+    setFilters({})
+    router.push('/searches', { scroll: false })
+  }
 
   const { data, isLoading, error } = useSavedSearches({
     limit: 100,
@@ -34,8 +85,24 @@ export default function SavedSearchesPage() {
   }
 
   const handleView = (search: SavedSearch) => {
-    // TODO: Navigate to map with search filters applied
-    console.log('View search:', search)
+    // Apply saved search filters to map store
+    setFilters(search.filters)
+    
+    // Build URL with filter params for shareability
+    const params = new URLSearchParams()
+    params.set('search', search.id)
+    
+    if (search.filters.property_type) params.set('property_type', search.filters.property_type)
+    if (search.filters.roof_condition?.length) params.set('roof_condition', search.filters.roof_condition.join(','))
+    if (search.filters.solar_score_min) params.set('solar_score_min', search.filters.solar_score_min.toString())
+    if (search.filters.city) params.set('city', search.filters.city)
+    if (search.filters.county) params.set('county', search.filters.county)
+    if (search.filters.bounds) {
+      params.set('bounds', search.filters.bounds.join(','))
+    }
+
+    // Navigate to map with filters applied
+    router.push(`/map?${params.toString()}`, { scroll: false })
   }
 
   const filteredSearches = data?.searches.filter((search) =>
@@ -70,6 +137,46 @@ export default function SavedSearchesPage() {
               className="pl-9"
             />
           </div>
+
+          {/* Active filters display */}
+          {hasActiveFilters && (
+            <div className="mt-4 p-3 rounded-lg bg-accent/50 border">
+              <div className="flex items-center gap-2 mb-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Active Filters from Map</span>
+                <Badge variant="secondary" className="ml-auto">
+                  {getActiveFilterSummary().length} active
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {getActiveFilterSummary().map((filter, index) => (
+                  <Badge key={index} variant="outline" className="bg-background">
+                    {filter}
+                  </Badge>
+                ))}
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => router.push('/map')}
+                  className="text-xs"
+                >
+                  <Filter className="h-3 w-3 mr-1" />
+                  Edit on Map
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  onClick={clearFilters}
+                  className="text-xs"
+                >
+                  <X className="h-3 w-3 mr-1" />
+                  Clear Filters
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
