@@ -9,6 +9,22 @@ model: inherit
 
 Covers all property data ingestion pathways: CSV/Excel bulk import with validation and async processing, real property data from ATTOM/BatchData.io APIs, web scraping via Firecrawl for county permits and listings, and deterministic dev database seeding.
 
+## Scope
+
+$ARGUMENTS
+
+If a section name is provided (e.g., `/data-ingest seeding`), execute only that section. If no scope is given, read the user's request and execute the relevant section.
+
+## Prerequisite Check
+
+Before making any changes, verify the Property model exists:
+
+```bash
+ls backend/app/models/property.py
+```
+
+If the file does not exist, stop and report: "Property model not found. Run the backend scaffold first or use `/feature-ship` to create it."
+
 ---
 
 ## Section 1: Bulk Import Hardening
@@ -1153,3 +1169,31 @@ The frontend property search hits `/api/v1/properties/search` which uses cached 
 
 **Solar scores unexpectedly low for Phoenix:**
 Verify the `solar_score()` formula uses the property's actual `lat` value, not the metro centroid. Each property has a slightly offset lat from the centroid, which should produce a slightly varied score — a 1-2 point spread is expected.
+
+---
+
+## Rollback Guidance
+
+**Bulk import endpoint changes**: If the hardened bulk import breaks existing CSV uploads, the most common cause is stricter column validation. Temporarily relax the validation by removing newly required columns from the validator allowlist, or restore the original `bulk_import.py` from git:
+
+```bash
+git checkout HEAD -- backend/app/api/v1/bulk_import.py
+```
+
+**Imported property data**: Properties imported via CSV are regular DB rows. To remove a batch of imported properties:
+
+```sql
+-- Delete properties imported after a specific timestamp (run via postgres MCP or psql)
+DELETE FROM properties WHERE created_at > '2025-03-17T00:00:00';
+```
+
+**Dev seed data**: The seed script is idempotent when run without `--force`. To clear all seed data:
+
+```bash
+# Docker Compose: full DB reset
+docker compose down -v && docker compose up -d postgres
+cd backend && alembic upgrade head  # Re-apply migrations
+
+# Or targeted delete via psql
+docker compose exec postgres psql -U postgres -d maptelli -c "TRUNCATE properties CASCADE;"
+```

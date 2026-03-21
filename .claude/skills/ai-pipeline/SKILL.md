@@ -9,6 +9,12 @@ model: inherit
 
 Use this skill when asked to build, extend, or debug any Maptelli AI-powered property analysis product. All AI pipelines follow the established 5-layer pattern used across the product catalog.
 
+## Scope
+
+$ARGUMENTS
+
+If a product name is provided (e.g., `/ai-pipeline RoofIQ`), focus exclusively on that product's layers. If no scope is given, show the full 5-layer pattern and all product-specific sections.
+
 ## When to Use
 
 - Building a new analysis product (e.g. FoundationScan, FloodRisk, EnergyScore)
@@ -392,7 +398,7 @@ Before spawning subagents, research the external API for the named product:
 
 - **SolarFit**: Fetch NREL PVWatts v8 API docs -- endpoint is `https://developer.nrel.gov/api/pvwatts/v8.json`. Key params: `lat`, `lon`, `system_capacity`, `azimuth`, `tilt`, `array_type`. Free tier allows 1000 req/day.
 - **StormShield**: NOAA Storm Events API at `https://www.ncdc.noaa.gov/stormevents/`. First Street Foundation Flood Factor API requires key (`FIRST_STREET_API_KEY` env var).
-- **RoofIQ / DrivewayPro**: EagleView or Nearmap imagery APIs -- key stored in `EAGLEVIEW_API_KEY` or `NEARMAP_API_KEY`.
+- **RoofIQ / DrivewayPro**: Mapbox Static Images API -- uses `MAPBOX_ACCESS_TOKEN` (sk. token) already in Infisical.
 - **PermitScope**: Target county open-data APIs. Start with the property's county FIPS code from the Property model to select the correct endpoint.
 - **LotWatch**: USGS TNM API at `https://tnmaccess.nationalmap.gov/api/v1/`. Free, no key required.
 - **HomeSCOPE**: Attom Data API (`ATTOM_API_KEY` env var), base URL `https://api.gateway.attomdata.com/propertyapi/v1.0.0/`.
@@ -455,6 +461,80 @@ Deliver in this order:
 7. Run: cd backend && pytest tests/api/v1/test_<product_name>.py -v
 
 Report: files created, test results, API key env var name to add to .env.
+```
+
+---
+
+## Common Debugging — Silent Celery Task Failures
+
+Celery tasks that run Claude API analysis can fail silently. Use these checks when a pipeline produces no results and no visible error.
+
+### Check 1: Task reached the worker
+
+```bash
+# Is the task in the queue at all?
+redis-cli -u $REDIS_URL LLEN celery
+redis-cli -u $REDIS_URL LRANGE celery 0 4  # inspect first 5 queued payloads
+
+# Is the worker alive?
+celery -A app.tasks.celery_app inspect ping
+```
+
+### Check 2: Task result in Redis
+
+```bash
+# Find task result keys
+redis-cli -u $REDIS_URL KEYS "celery-task-meta-*"
+
+# Inspect a specific task result
+redis-cli -u $REDIS_URL GET celery-task-meta-<task-id>
+```
+
+### Check 3: asyncio.run() inside the task
+
+Celery tasks are synchronous. The async analysis function must be called with `asyncio.run()`. If the task is defined as `async def`, Celery will not await it — it will return a coroutine object, not a result.
+
+```python
+# WRONG: async task body — Celery ignores the coroutine
+@celery_app.task
+async def compute_roofiq(property_id: str):
+    await _do_analysis(property_id)  # Never executed
+
+# CORRECT: sync wrapper calling asyncio.run()
+@celery_app.task
+def compute_roofiq(property_id: str):
+    asyncio.run(_do_analysis(property_id))
+```
+
+### Check 4: Claude API key not set
+
+```bash
+# In the Celery worker process
+python -c "from app.core.config import settings; print(bool(settings.ANTHROPIC_API_KEY))"
+```
+
+If False, add `ANTHROPIC_API_KEY` to the worker environment (`.env` file or Docker Compose env section).
+
+### Check 5: DB session not committed
+
+The Celery task creates its own async session. If the task does not call `await session.commit()` before the session closes, the result is lost.
+
+```python
+async def _do_analysis(property_id: str):
+    async with AsyncSession(engine) as session:
+        # ... compute result
+        session.add(result_model)
+        await session.commit()  # Required — no autocommit in Celery tasks
+```
+
+### Check 6: Task result not propagated to endpoint
+
+The FastAPI endpoint returns 202 when the task is triggered. On the next GET request, it checks the DB. If the endpoint checks Redis cache before the DB, a stale cache miss may mask the completed result.
+
+```python
+# Force cache invalidation after analysis completes (in the Celery task)
+await cache.clear_pattern(f"property_detail:{property_id}")
+await cache.clear_pattern(f"properties:roofiq:{property_id}")
 ```
 
 #### Frontend Subagent
@@ -583,10 +663,8 @@ AWS_ACCESS_KEY_ID: Optional[str] = None
 AWS_SECRET_ACCESS_KEY: Optional[str] = None
 AWS_REGION: str = "us-east-1"
 
-# Imagery source
-GOOGLE_MAPS_STATIC_API_KEY: Optional[str] = None
-IMAGERY_SOURCE: str = "google"  # "google" | "nearmap"
-NEARMAP_API_KEY: Optional[str] = None
+# Imagery source (Mapbox Static Images API)
+MAPBOX_ACCESS_TOKEN: Optional[str] = None  # sk. token from Infisical
 ```
 
 #### Service: `backend/app/services/roofiq_service.py`
@@ -594,10 +672,10 @@ NEARMAP_API_KEY: Optional[str] = None
 Three functions:
 
 **`async def fetch_satellite_imagery(lat: float, lng: float) -> bytes`**
-- If `settings.IMAGERY_SOURCE == "google"` and `settings.GOOGLE_MAPS_STATIC_API_KEY` is set:
-  - Call Google Maps Static API: `https://maps.googleapis.com/maps/api/staticmap?center={lat},{lng}&zoom=19&size=640x640&maptype=satellite&key={key}`
-  - Return raw JPEG bytes via `httpx.AsyncClient`
-- Else raise `ValueError("No imagery source configured")`
+- Requires `settings.MAPBOX_ACCESS_TOKEN` (sk. token from Infisical)
+- Call Mapbox Static Images API: `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/{lng},{lat},19,0/640x640@2x?access_token={token}`
+- Returns raw JPEG bytes (1280x1280 @2x) via `httpx.AsyncClient`
+- Raises `ValueError("No imagery source configured. Set MAPBOX_ACCESS_TOKEN.")` if token is missing
 
 **`async def analyze_roof_with_rekognition(image_bytes: bytes) -> dict`**
 - Use `boto3.client("rekognition", region_name=settings.AWS_REGION)` (sync; wrap in `asyncio.get_event_loop().run_in_executor`)
@@ -646,8 +724,7 @@ Modify `get_roofiq_data` to support `trigger: bool = Query(False)`:
 
 | API | Endpoint | Auth | Rate Limits |
 |-----|----------|------|-------------|
-| Google Maps Static | `https://maps.googleapis.com/maps/api/staticmap` | Query param `key=` | 25,000 free loads/mo; 640x640 max |
-| Nearmap (alt) | `https://api.nearmap.com/tiles/v3/...` | Header `Authorization: apikey <key>` | Varies by plan |
+| Mapbox Static Images | `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/{lng},{lat},19,0/640x640@2x` | Query param `access_token=` | 50,000 free requests/mo; 1280x1280 @2x |
 | AWS Rekognition | `detect_labels` via `boto3` | AWS IAM / access key | 5,000 images/mo free tier |
 
 Use `httpx.AsyncClient` for HTTP calls. Wrap synchronous `boto3` calls in `asyncio.get_event_loop().run_in_executor(None, ...)`.
@@ -1050,18 +1127,18 @@ Extract shared code from `roofiq_service.py` so both RoofIQ and DrivewayPro impo
 
 ```python
 async def fetch_satellite_imagery(lat: float, lng: float) -> bytes:
-    """Fetch satellite imagery for a lat/lng coordinate as JPEG bytes."""
-    if settings.IMAGERY_SOURCE == "google" and settings.GOOGLE_MAPS_STATIC_API_KEY:
-        url = (
-            f"https://maps.googleapis.com/maps/api/staticmap"
-            f"?center={lat},{lng}&zoom=19&size=640x640&maptype=satellite"
-            f"&key={settings.GOOGLE_MAPS_STATIC_API_KEY}"
-        )
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(url)
-            response.raise_for_status()
-            return response.content
-    raise ValueError("No imagery source configured. Set GOOGLE_MAPS_STATIC_API_KEY.")
+    """Fetch satellite imagery for a lat/lng coordinate as JPEG bytes via Mapbox Static Images API."""
+    if not settings.MAPBOX_ACCESS_TOKEN:
+        raise ValueError("No imagery source configured. Set MAPBOX_ACCESS_TOKEN in Infisical.")
+    url = (
+        f"https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static"
+        f"/{lng},{lat},19,0/640x640@2x"
+        f"?access_token={settings.MAPBOX_ACCESS_TOKEN}"
+    )
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        response = await client.get(url)
+        response.raise_for_status()
+        return response.content
 
 
 async def detect_image_labels(image_bytes: bytes, max_labels: int = 50, min_confidence: float = 60.0) -> list:
@@ -1145,7 +1222,7 @@ Frontend card shows: condition badge, surface type, cracking severity, area, sea
 
 #### External APIs
 
-Same as RoofIQ: Google Maps Static API + AWS Rekognition. Shares `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, and `GOOGLE_MAPS_STATIC_API_KEY`.
+Same as RoofIQ: Mapbox Static Images API + AWS Rekognition. Shares `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, and `MAPBOX_ACCESS_TOKEN`.
 
 #### Testing
 

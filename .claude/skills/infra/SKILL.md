@@ -9,6 +9,27 @@ model: inherit
 
 Consolidated guide for local Docker Compose development stack, Terraform AWS modules, infrastructure planning, and CI/CD with GitHub Actions.
 
+## Scope
+
+$ARGUMENTS
+
+Valid scopes: `docker` | `terraform` | `ci` | `plan`
+
+- `/infra docker` — Docker Compose operations only
+- `/infra terraform` — Terraform module creation/modification
+- `/infra ci` — GitHub Actions workflow creation/modification
+- `/infra plan` — Infrastructure planning and cost estimation (read-only, uses Terraform MCP)
+
+If no scope is given, read the user's request and execute the relevant section(s).
+
+## Rollback Guidance
+
+**Docker Compose**: `docker compose down` preserves volumes (data safe). `docker compose down -v` destroys all data — only use in dev after confirming with the user.
+
+**Terraform**: Never delete `.tfstate` files. To undo a resource creation, run `terraform destroy -target=<resource>` after confirming no dependent resources exist.
+
+**GitHub Actions**: Broken workflow files only affect CI — they do not affect running infrastructure. Fix the YAML syntax and push; the workflow engine will pick up the corrected file.
+
 ---
 
 ## 1. Docker Compose

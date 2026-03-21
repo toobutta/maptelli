@@ -101,6 +101,9 @@ jspm_packages/
 # Yarn Integrity file
 .yarn-integrity
 
+# Infisical
+.infisical/
+
 # dotenv environment variables file
 .env
 

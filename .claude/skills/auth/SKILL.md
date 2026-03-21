@@ -369,6 +369,24 @@ document.cookie = 'maptelli-access-token=; path=/; max-age=0'
 | `ACCESS_TOKEN_EXPIRE_MINUTES=15` | Short-lived access token |
 | `REFRESH_TOKEN_EXPIRE_DAYS=7` | Refresh token lifetime |
 
+## Rollback Guidance
+
+If auth implementation causes regressions:
+
+```bash
+# Revert the users table migration
+cd backend && alembic downgrade -1
+
+# The three route files (saved_searches, territories, google_ads) will break
+# because get_current_user_id no longer exists in deps.py.
+# Temporarily restore the local fake UUID function in each file until re-implementing.
+
+# Frontend rollback: remove the user-store.ts file and revert client.ts interceptors.
+# The app will fall back to unauthenticated mode.
+```
+
+**Never** delete `backend/app/api/v1/deps.py` without also reverting the `from app.api.v1.deps import get_current_user_id` imports in saved_searches, territories, and google_ads route files.
+
 ## Verification Checklist
 
 - [ ] `POST /api/v1/auth/register` returns 201 with access_token and refresh_token

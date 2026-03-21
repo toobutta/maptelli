@@ -246,6 +246,22 @@ Extract every `Field(...)` or attribute assignment in `backend/app/core/config.p
 
 ---
 
+### Step 9b — CHECK 8: Skill File Integrity
+
+Verify all 12 project skills exist under `.claude/skills/`:
+
+```bash
+ls .claude/skills/
+```
+
+Expected directories (one per skill): `ai-pipeline`, `auth`, `data-ingest`, `feature-ship`, `google-ads`, `infra`, `map-layers`, `performance`, `property-ui`, `security`, `sync-audit`, `test-suite`.
+
+For each directory, verify a `SKILL.md` file exists inside it. Missing skill files are flagged as `[FAIL]`.
+
+Also check that each `SKILL.md` has a valid `name:` in its frontmatter matching the directory name.
+
+---
+
 ### Step 10 — Produce the Report
 
 Compile all check results into the structured report format below. Sort the fix list by severity: missing routes first, then type mismatches, then orphaned tasks, then docs gaps.

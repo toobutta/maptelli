@@ -1,7 +1,7 @@
 ---
 name: maptelli-backend-specialist
 description: FastAPI + PostGIS + Celery specialist for Maptelli backend development. Handles async SQLAlchemy patterns, spatial queries, Redis caching, and task queue management.
-model: custom:MiniMax-2.5-1
+model: custom:MiniMax-M2.7
 tools:
   - Read
   - LS

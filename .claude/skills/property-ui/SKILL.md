@@ -9,9 +9,27 @@ model: inherit
 
 Consolidated skill for building and enhancing Maptelli frontend features. Covers six feature areas: property panel AI tabs, comparison view, saved searches, settings page, analytics dashboard, and AI search bar.
 
+## Scope
+
+$ARGUMENTS
+
+If a section number is provided (e.g., `/property-ui 2`), execute only Section 2 (Comparison View). If no scope is given, read the user's request and execute the relevant section(s).
+
+## Prerequisite Check
+
+Before starting any section, verify backend property routes exist:
+
+```bash
+ls backend/app/api/v1/properties.py
+```
+
+If the file does not exist, stop and report: "Backend property routes not found. Run the backend scaffold or `/feature-ship` to create them first."
+
 ---
 
 ## Shared Conventions
+
+Follow CLAUDE.md conventions. Additional Maptelli-specific conventions:
 
 - **Component library**: shadcn/ui components in `frontend/components/ui/`, configured via `components.json`. Use existing components before adding new ones.
 - **Imports**: Always use `@/` absolute imports (mapped to project root in `tsconfig.json`).
@@ -634,9 +652,134 @@ Create `frontend/app/api/search/route.ts`:
 - Always call `onSearch?.(query, data.filters)` to honor existing prop contract
 - Keep `isLoading` state; set false in `finally` block
 
-### Streaming Variant (Optional Enhancement)
+### Streaming Variant (Vercel AI SDK v6 — Recommended for UX)
 
-If streaming UX is desired, replace fetch with Vercel AI SDK `useCompletion` or `streamText`. Secondary — get non-streaming path working first.
+For better perceived performance, replace the non-streaming path with Vercel AI SDK v6 streaming:
+
+#### Install Dependencies
+
+```bash
+npm install ai @ai-sdk/anthropic zod
+```
+
+#### Streaming API Route
+
+```typescript
+// frontend/app/api/ai-search/route.ts
+import { streamText } from 'ai'
+import { anthropic } from '@ai-sdk/anthropic'
+import { PropertyFiltersSchema } from '@/types/property'
+import { z } from 'zod'
+
+export async function POST(req: Request) {
+  const { query } = await req.json()
+
+  const result = await streamText({
+    model: anthropic('claude-sonnet-4-6-20250514'),
+    system: `You are a property search assistant. Parse natural language into structured filters.
+    Return ONLY valid JSON matching this schema exactly:
+    {
+      city?: string,
+      state?: string,
+      zip?: string,
+      property_type?: "residential" | "commercial" | "land" | "multi-family",
+      roof_condition?: string[],
+      driveway_condition?: string[],
+      solar_score_min?: number,
+      solar_score_max?: number,
+      min_price?: number,
+      max_price?: number,
+      sort_by?: "price" | "created_at" | "solar_score" | "roof_age",
+      sort_order?: "asc" | "desc"
+    }
+    Respond ONLY with JSON. No markdown, no explanation.`,
+    prompt: query,
+    temperature: 0.1,  // Low temp for structured output
+    maxTokens: 500,
+  })
+
+  return result.toDataStreamResponse()
+}
+```
+
+#### Streaming UI Component
+
+```typescript
+// frontend/components/search/ai-search-bar.tsx
+import { useCompletion } from 'ai/react'
+import { useMapStore } from '@/lib/stores/map-store'
+import { useToast } from '@/hooks/use-toast'
+
+export function AISearchBar() {
+  const { toast } = useToast()
+  const setFilters = useMapStore(s => s.setFilters)
+
+  const { completion, input, handleInputChange, submit, isLoading } = useCompletion({
+    api: '/api/ai-search',
+    onFinish: async ({ completion }) => {
+      // Parse the streamed completion as JSON
+      try {
+        const filters = JSON.parse(completion)
+        const parsed = PropertyFiltersSchema.safeParse(filters)
+        if (parsed.success) {
+          setFilters(parsed.data)
+          toast({ title: 'Search updated', description: 'Map filters applied' })
+        } else {
+          toast({ title: 'Parse failed', variant: 'destructive' })
+        }
+      } catch {
+        toast({ title: 'Invalid response', variant: 'destructive' })
+      }
+    },
+    onError: () => {
+      toast({ title: 'AI search failed', variant: 'destructive' })
+    }
+  })
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); submit() }}>
+      <input
+        value={input}
+        onChange={handleInputChange}
+        placeholder="Search properties naturally..."
+        disabled={isLoading}
+      />
+      {isLoading && (
+        <span className="text-muted animate-pulse">{completion}</span>
+      )}
+    </form>
+  )
+}
+```
+
+#### Key Benefits of Streaming
+
+| Aspect | Non-Streaming | Streaming (AI SDK) |
+|--------|--------------|-------------------|
+| Perceived latency | Full response after 1-2s | Token-by-token, starts in ~200ms |
+| UX signal | Spinner | "Thinking..." with live text |
+| Error handling | Final error only | Can detect parse errors mid-stream |
+| Token efficiency | Full prompt each request | Same |
+
+#### Fallback Strategy
+
+```typescript
+// If AI SDK streaming fails, fall back to non-streaming
+async function handleSubmit(e: FormEvent) {
+  e.preventDefault()
+  try {
+    submit()  // AI SDK streaming
+  } catch {
+    // Fallback to direct fetch
+    const res = await fetch('/api/search', {
+      method: 'POST',
+      body: JSON.stringify({ query: input })
+    })
+    const data = await res.json()
+    useMapStore.getState().setFilters(data.filters)
+  }
+}
+```
 
 ### Acceptance Criteria
 
@@ -647,3 +790,21 @@ If streaming UX is desired, replace fetch with Vercel AI SDK `useCompletion` or 
 - `ANTHROPIC_API_KEY` read from environment, never hardcoded
 - `npm run build` passes with no TypeScript errors
 - Existing `onSearch` prop callback still invoked after every submission
+
+---
+
+## Rollback Guidance
+
+If a section causes TypeScript errors or component regressions:
+
+```bash
+# Check what changed
+git diff frontend/
+
+# Revert a specific component to the last commit
+git checkout HEAD -- frontend/components/map/property-info-panel.tsx
+```
+
+For React Query hook additions: removing a hook that was already used in a component will cause a compile error. Remove the component usage first, then remove the hook.
+
+For the AI search bar (`/api/search` route): if the Anthropic API key is not configured, the route will return `{ filters: {}, confidence: "low" }` — the UI degrades gracefully. No rollback needed; just add the key.

@@ -9,6 +9,13 @@ model: sonnet
 
 Comprehensive performance audit and Celery task monitoring for the Maptelli geospatial platform. Covers backend cache correctness, database query efficiency, frontend bundle health, and background task observability.
 
+## Scope
+
+$ARGUMENTS
+
+- `/performance` — Full audit across all 4 sections
+- `/performance quick` — Cache TTL check (Section 1.1) + bundle size check (Section 3.2) only — skips DB queries and Celery setup
+
 ## Trigger Conditions
 
 - Map or search response times degrade noticeably

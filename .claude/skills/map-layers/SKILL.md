@@ -1,4 +1,5 @@
 ---
+Error: Error reading file: ENOENT: no such file or directory, access 'C:\Users\Andrew\DEVELLO\maptelli\.claude\skills\next-patterns\SKILL.md'
 name: map-layers
 description: Build and manage MapLibre GL + Deck.gl map layers, territory drawing, and spatial analysis for all Maptelli AI product overlays
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
@@ -8,6 +9,22 @@ model: inherit
 # Map Layers Skill
 
 Build and manage MapLibre GL + Deck.gl map layers, territory drawing, territory analysis, and spatial queries for all Maptelli AI product overlays.
+
+## Scope
+
+$ARGUMENTS
+
+If a section number is provided (e.g., `/map-layers 6`), execute only that section. If no scope is given, read the trigger conditions and execute the relevant sections.
+
+## Prerequisite Check
+
+Before making any changes, verify the map component exists:
+
+```bash
+ls frontend/components/map/maptelli-integrated-map.tsx
+```
+
+If the file does not exist, stop and report: "Map component not found at `frontend/components/map/maptelli-integrated-map.tsx`. Run the frontend scaffold first."
 
 ## Trigger Conditions
 
@@ -522,7 +539,113 @@ The frontend territory store is at `frontend/lib/stores/map-store.ts` — call `
 
 ---
 
-## Common Issues & Fixes
+## Section 8: PMTiles — Vector Tile Sources
+
+PMTiles is a single-file format for vector tiles that works without a tile server. Use for offline map data, property polygon overlays, or custom vector layers without a backend tile service.
+
+### When to Use PMTiles
+
+| Use Case | PMTiles | Traditional Tile URL |
+|----------|---------|---------------------|
+| Offline property polygons | ✅ | ❌ |
+| Large custom vector datasets | ✅ | May need server |
+| Basemap tiles | ❌ (use Mapbox/MapTiler) | ✅ |
+| Dynamic data (frequent updates) | ❌ | ✅ |
+
+### Installing pmtiles.js
+
+```bash
+npm install pmtiles
+```
+
+### Loading a PMTiles Archive
+
+```typescript
+import { PMTiles } from 'pmtiles'
+import maplibregl from 'maplibre-gl'
+
+const protocol = new pmtiles.Protocol()
+maplibregl.addProtocol('pmtiles', protocol.tile)
+
+const pmtiles = new PMTiles('/data/properties.pmtiles')
+
+// Add as a source
+map.addSource('properties-pmtiles', {
+  type: 'vector',
+  url: 'pmtiles:///data/properties.pmtiles',
+  promoteId: 'id'  // Property ID for feature lookup
+})
+
+// Add a layer from PMTiles source
+map.addLayer({
+  id: 'properties-fill',
+  type: 'fill',
+  source: 'properties-pmtiles',
+  'source-layer': 'properties',  // Layer name inside the PMTiles archive
+  filter: ['==', '$type', 'Polygon'],
+  paint: {
+    'fill-color': '#22c55e',
+    'fill-opacity': 0.5
+  }
+})
+```
+
+### PMTiles Header Inspection
+
+```typescript
+import { PMTiles } from 'pmtiles'
+
+const pmtiles = new PMTiles('/path/to/file.pmtiles')
+const header = await pmtiles.getHeader()
+console.log({
+  minZoom: header.minZoom,
+  maxZoom: header.maxZoom,
+  center: header.center,
+  bounds: header.bounds  // [west, south, east, north]
+})
+```
+
+### Turf.js + PMTiles for Spatial Analysis
+
+```typescript
+import * as turf from '@turf/turf'
+import { PMTiles } from 'pmtiles'
+
+async function analyzePropertiesInTerritory(pmtilesPath: string, territoryGeoJSON: GeoJSON) {
+  const pmtiles = new PMTiles(pmtilesPath)
+  const territory = turf.polygon(territoryGeoJSON.geometry.coordinates)
+  const properties: Feature[] = []
+
+  // Iterate through PMTiles at relevant zoom level
+  const z = 14  // Adjust based on your data density
+  const tiles = await pmtiles.getZxy(z, ...)
+
+  for (const tile of tiles) {
+    if (tile.data) {
+      const source = new GeoJSON.FeatureCollection(tile.data)
+      for (const feature of source.features) {
+        if (turf.booleanIntersects(feature, territory)) {
+          properties.push(feature)
+        }
+      }
+    }
+  }
+
+  return {
+    count: properties.length,
+    avgValue: turf.mean(turf.featureCollection(properties), 'properties.estimated_value')
+  }
+}
+```
+
+### Key Constraints
+
+- PMTiles files must be hosted/stored accessible to the browser (S3, local `/public`, etc.)
+- Single PMTiles archive maximum recommended size: ~500MB for web performance
+- Use `promoteId` for consistent feature IDs across tile zooms
+- PMTiles protocol must be registered before creating the map instance
+
+---
 
 ### "Source does not exist" error on addLayer
 
@@ -547,3 +670,27 @@ If the base style is reloaded, all layers are removed. Re-add layers in the `map
 ### Fill-extrusion not visible
 
 `fill-extrusion` requires a polygon source, not a point source. Confirm `properties-polygons` source contains valid GeoJSON Polygon features with `geometry.type === 'Polygon'`.
+
+---
+
+## Rollback Guidance
+
+If a new layer causes rendering issues or performance degradation:
+
+```typescript
+// Remove a layer and its source
+map.removeLayer('roofiq-circles')
+map.removeSource('properties')  // Only if no other layers use this source
+
+// Revert layer visibility state in Zustand
+useMapStore.getState().setLayerVisibility('roofiq-circles', false)
+```
+
+For territory drawing regressions: the draw controls only affect `drawnTerritory` state and do not modify existing territory data. Clearing `drawnTerritory` state is safe and has no backend effect.
+
+```typescript
+// Clear any in-progress drawn geometry
+useMapStore.getState().clearDrawnTerritory()
+```
+
+If `npm run build` fails after map changes: TypeScript errors in MapLibre expressions are the most common cause. Cast expressions as `maplibregl.ExpressionSpecification`.

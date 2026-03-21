@@ -160,6 +160,46 @@ EOF
 
 ---
 
+## Phase 4: Failure Recovery
+
+If a subagent reports a blocker or tests fail in Phase 2:
+
+### Migration failure
+```bash
+# Roll back the failing migration
+cd backend && alembic downgrade -1
+
+# Fix the migration file, then re-apply
+alembic upgrade head
+```
+Never delete a migration that has been applied — always write a corrective migration.
+
+### Backend test failure
+1. Read the traceback carefully — most failures are import errors or async fixture issues.
+2. Check that the new route is registered in `backend/app/main.py`.
+3. Verify the Pydantic schema matches what the route actually returns.
+4. Fix in the main context; do not re-spawn the backend subagent for small corrections.
+
+### Frontend TypeScript failure
+1. Run `npx tsc --noEmit 2>&1 | grep -A3 "error TS"` to see all errors at once.
+2. Most errors are `response.json()` vs `response.data` or missing type imports.
+3. Fix in the main context without re-spawning the frontend subagent.
+
+### Rollback a shipped feature (post-merge)
+```bash
+# Revert the migration
+cd backend && alembic downgrade -1
+
+# Revert the backend route registration in main.py
+# Remove the router import and app.include_router() call
+
+# Frontend: remove the new page/component from the route group
+# Remove the API module and hook files
+# The PR revert button on GitHub is the cleanest path if tests pass on the revert branch
+```
+
+---
+
 ## Rules
 
 - Never merge without all tests passing.

@@ -1,4 +1,4 @@
 {
-  "enabledMcpjsonServers": ["MCP_DOCKER", "postgres", "mapbox", "terraform", "filesystem", "fetch", "memory"],
+  "enabledMcpjsonServers": ["MCP_DOCKER", "postgres", "mapbox", "terraform", "filesystem", "fetch", "memory", "next-devtools", "mapbox-devkit"],
   "mcpServers": {}
 }

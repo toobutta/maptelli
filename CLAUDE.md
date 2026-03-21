@@ -89,10 +89,122 @@ Browser → Next.js pages → React Query hooks → Axios client → FastAPI rou
 | `/bulk-import` | `POST /csv`, `POST /excel` |
 | `/analytics` | Dashboard aggregation |
 
+## Secrets Management
+
+**Infisical** is used for centralized secrets management. All secrets (API keys, database credentials, etc.) must NEVER be committed to version control.
+
+### Setup Workflow
+
+1. **Install Infisical CLI** (if not already):
+   ```bash
+   npm install -g @infisical/cli
+   ```
+
+2. **Login to Infisical**:
+   ```bash
+   npx @infisical/cli login
+   ```
+
+3. **Initialize project** (one-time per machine):
+   ```bash
+   cd C:\Users\Andrew\DEVELLO\maptelli
+   npx @infisical/cli init
+   ```
+   Select "Infisical Cloud (US Region)" when prompted.
+
+4. **Create environments** in Infisical dashboard:
+   - `dev` - local development
+   - `staging` - staging/pre-production
+   - `production` - production
+
+5. **Add secrets** via dashboard or CLI:
+   ```bash
+   npx @infisical/cli secrets set KEY=value --env=dev
+   ```
+
+### Secrets Structure
+
+**Backend secrets** (`backend/.env`):
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string |
+| `SECRET_KEY` | JWT signing secret (min 32 chars) |
+| `CELERY_BROKER_URL` | Celery task queue |
+| `SENDGRID_API_KEY` | Email service |
+| `GOOGLE_ADS_CLIENT_ID` | Google Ads OAuth |
+| `GOOGLE_ADS_CLIENT_SECRET` | Google Ads OAuth |
+| `GOOGLE_ADS_DEVELOPER_TOKEN` | Google Ads API |
+| `HERE_API_KEY` | HERE Geocoding API |
+| `MAPBOX_ACCESS_TOKEN` | Mapbox secret token (sk.) for Static Images API (AI pipelines) |
+
+**Frontend secrets** (`frontend/.env.local`):
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox public token (pk.) for tile access |
+
+**Additional API keys** (add to appropriate environment):
+| Variable | Description |
+|----------|-------------|
+| `OPENAI_API_KEY` | AI analysis (RoofIQ, SolarFit, etc.) |
+| `ANTHROPIC_API_KEY` | AI Claude API |
+| `NEXTBILLION_API_KEY` | NextBillion maps |
+| `CLOUDFLARE_R2_SECRET_KEY` | Cloudflare R2 storage |
+| `AWS_ACCESS_KEY_ID` | AWS credentials |
+| `AWS_SECRET_ACCESS_KEY` | AWS credentials |
+| `FIRECRAWL_API_KEY` | Web scraping |
+
+### Running with Infisical
+
+Inject secrets and run commands:
+```bash
+npx @infisical/cli run --env=dev -- npm run dev
+npx @infisical/cli run --env=dev -- uvicorn app.main:app --reload
+```
+
+### CI/CD Integration
+
+For GitHub Actions, use Infisical GitHub Action or service tokens:
+```yaml
+- name: Pull secrets from Infisical
+  uses: infisical/infisical-action@v3
+  with:
+    env: production
+    secrets: |
+      DATABASE_URL
+      REDIS_URL
+      SECRET_KEY
+```
+
+### Important Rules
+
+- **NEVER** commit `.env`, `.env.local`, or `.infisical/` to version control
+- `.infisical/` folder is already gitignored
+- All API keys/secrets must be loaded from Infisical, not hardcoded
+- Use environment-specific secrets (dev/staging/prod)
+
 ## Environment Variables
 
-Required: `DATABASE_URL` (postgresql+asyncpg://), `REDIS_URL`, `SECRET_KEY`
-Optional: `CELERY_BROKER_URL`, `SENDGRID_API_KEY`, `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`, `FRONTEND_URL`
+**Backend** (loaded from Infisical via `npx @infisical/cli run`):
+
+| Variable | Required | Purpose | Source |
+|----------|----------|---------|---------|
+| `DATABASE_URL` | Yes | `postgresql+asyncpg://` connection string | Infisical |
+| `REDIS_URL` | Yes | Redis connection string | Infisical |
+| `SECRET_KEY` | Yes | JWT signing secret | Infisical |
+| `CELERY_BROKER_URL` | No | Defaults to `REDIS_URL` | Infisical |
+| `SENDGRID_API_KEY` | No | Email alerts | Infisical |
+| `GOOGLE_ADS_CLIENT_ID` | No | Google Ads OAuth | Infisical |
+| `GOOGLE_ADS_CLIENT_SECRET` | No | Google Ads OAuth | Infisical |
+| `GOOGLE_ADS_DEVELOPER_TOKEN` | No | Google Ads API | Infisical |
+| `FRONTEND_URL` | No | CORS origin (default `http://localhost:3000`) | Infisical |
+| `HERE_API_KEY` | No | HERE Geocoding REST API | Infisical |
+
+**Frontend** (`frontend/.env.local` - loaded from Infisical):
+
+| Variable | Required | Purpose | Source |
+|----------|----------|---------|---------|
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Yes | Mapbox tile URLs | Infisical |
 
 ## MCP Tools
 
@@ -112,7 +224,7 @@ All servers are registered in `.claude/settings.json` → `enabledMcpjsonServers
 
 ## Skills
 
-12 project skills in `.claude/skills/` (each is a `SKILL.md` with frontmatter):
+13 project skills in `.claude/skills/` (each is a `SKILL.md` with frontmatter):
 
 | Skill | Description | Model |
 |-------|-------------|-------|
@@ -128,10 +240,11 @@ All servers are registered in `.claude/settings.json` → `enabledMcpjsonServers
 | `/infra` | Docker Compose stack, Terraform AWS modules, GitHub Actions CI/CD | inherit |
 | `/performance` | Cache TTL audit, Redis health, PostGIS indexes, N+1 detection, Celery monitoring | sonnet |
 | `/security` | OWASP security audit with Maptelli-specific phases and MAPTELLI-SEC-XXX findings | sonnet |
+| `/secrets` | Infisical init, `.env.example` creation, backend config hardening, GitHub Actions CI/CD integration | inherit |
 
 ## Project Agents
 
-5 Maptelli-customized agents in `.claude/agents/` (copied from user-level with project context):
+6 Maptelli-customized agents in `.claude/agents/` (copied from user-level with project context):
 
 | Agent | Customization |
 |-------|---------------|
@@ -140,6 +253,7 @@ All servers are registered in `.claude/settings.json` → `enabledMcpjsonServers
 | `infrastructure-devops-agent` | Terraform AWS modules, Docker Compose, GitHub Actions CI/CD |
 | `api-specialist` | v1 prefix, Pydantic schemas, Redis cache, PostGIS spatial endpoints |
 | `mcp-specialist` | .mcp.json servers, postgres PostGIS tools, mapbox isochrones |
+| `infisical-secrets-agent` | Infisical CLI init, secret lifecycle, env file export, config hardening, CI/CD injection |
 
 ## Development Workflow
 

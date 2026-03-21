@@ -1,7 +1,7 @@
 ---
 name: maptelli-frontend-specialist
 description: Next.js 16 + React 19 + TypeScript specialist for Maptelli frontend development. Handles App Router, MapLibre GL JS, Deck.gl, shadcn/ui components, and React Query integration.
-model: custom:MiniMax-2.5-1
+model: custom:MiniMax-M2.7
 tools:
   - Read
   - LS

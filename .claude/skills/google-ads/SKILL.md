@@ -9,6 +9,37 @@ model: inherit
 
 This skill covers four areas: (1) Google Ads OAuth flow with error handling, (2) Customer Match audience sync with Celery, (3) the email alert pipeline including the `unsubscribe_token` bug fix and SendGrid webhooks, and (4) all frontend UI for account management, audience building, and alert history.
 
+## Scope
+
+$ARGUMENTS
+
+If a section name is provided (e.g., `/google-ads oauth`), execute only that section. Valid scopes: `oauth`, `sync`, `alerts`, `frontend`. If no scope is given, read the user's request and execute the relevant section(s).
+
+## Prerequisite Check
+
+Before starting, verify the auth dependency exists (required for `get_current_user_id`):
+
+```bash
+ls backend/app/api/v1/deps.py
+```
+
+If the file does not exist, run the `/auth` skill first to implement JWT auth and create `deps.py`.
+
+## Rollback Guidance
+
+If changes to `alert_tasks.py` break the Celery beat schedule:
+
+```bash
+# Stop the beat scheduler and worker
+# Revert the specific function that broke it
+git checkout HEAD -- backend/app/tasks/alert_tasks.py
+
+# If SearchAlert migration was applied but needs reverting
+cd backend && alembic downgrade -1
+```
+
+If SendGrid webhook endpoint causes issues: it is registered under `/api/v1/webhooks/sendgrid`. Simply remove the router import from `main.py` to disable it without affecting other functionality.
+
 ---
 
 ## Section 1: Google Ads OAuth Flow, Account Linking, Audience Builder

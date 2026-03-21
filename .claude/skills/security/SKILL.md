@@ -140,6 +140,60 @@ cd frontend && npm audit --json
 
 ---
 
+## Phase 7: Celery Task Security
+
+### 7.1 Task Input Validation
+- Inspect all Celery task signatures in `backend/app/tasks/alert_tasks.py` and `backend/app/tasks/google_ads_tasks.py`
+- Check that task arguments are primitive types (UUID strings, ints) — never serialized model objects
+- Flag any task that accepts a dict or complex object as an argument — these bypass Pydantic validation and can be exploited if the message broker is compromised
+
+### 7.2 Message Broker Authentication
+- Verify `CELERY_BROKER_URL` (Redis) requires authentication (`redis://:password@host:6379/1`)
+- Flag an unauthenticated Redis URL in production as HIGH risk
+- Check that the Redis instance is not publicly accessible (should be on a private subnet in production)
+
+### 7.3 Task Result Exposure
+- Check `result_expires` in `backend/app/tasks/celery_app.py` — task results stored in Redis contain task arguments
+- If task results contain email addresses, user IDs, or property data, ensure `result_expires` is set to a short window (3600s) to minimize exposure
+- Flag `result_backend` set to a publicly accessible endpoint as CRITICAL
+
+### 7.4 Celery Beat Schedule Injection
+- The beat scheduler reads from `celery_app.conf.beat_schedule` — verify this is a static dict, not dynamically constructed from user input
+- Flag any code path that allows user-supplied strings to influence task scheduling
+
+### 7.5 Email Content Injection
+- Inspect `backend/app/services/email_service.py` — verify property address, city, and user-controlled fields are HTML-escaped before being included in email templates
+- Flag unescaped f-strings in HTML email bodies as medium XSS risk (email client rendering)
+
+---
+
+## Phase 8: Infrastructure Security
+
+### 8.1 Docker Compose Secrets
+- Check `infrastructure/map-server/docker-compose.yml` for hardcoded credentials in `environment:` blocks
+- Flag any plaintext password, API key, or secret in the compose file as CRITICAL
+- Correct pattern: use `${ENV_VAR}` references with a `.env` file excluded from git
+
+### 8.2 PostGIS Network Exposure
+- Verify the PostgreSQL container in docker-compose does not expose port 5432 on `0.0.0.0` in production
+- Production PostgreSQL should only be accessible from the backend container via the Docker network
+
+### 8.3 Terraform Sensitive Outputs
+- Inspect `infrastructure/terraform/` for output blocks containing `DATABASE_URL`, `REDIS_URL`, or `SECRET_KEY`
+- All outputs containing connection strings or credentials must have `sensitive = true`
+- Flag outputs without `sensitive = true` on credential values as HIGH risk
+
+### 8.4 S3 Tile Bucket Public Access
+- Verify `aws_s3_bucket_public_access_block` is applied to the tile bucket — tiles should only be served via CloudFront, not directly from S3
+- Flag missing public access block as MEDIUM risk
+
+### 8.5 IAM Least Privilege
+- Check that the EKS node IAM role has only the minimum required policies
+- Flag `AdministratorAccess` or `PowerUserAccess` on any role as CRITICAL
+- Backend pods accessing S3 and Secrets Manager should use IRSA (IAM Roles for Service Accounts), not node-level IAM permissions
+
+---
+
 ## Output Format
 
 Produce a prioritized findings report in this structure:

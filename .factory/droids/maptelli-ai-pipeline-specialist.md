@@ -1,7 +1,7 @@
 ---
 name: maptelli-ai-pipeline-specialist
 description: AI pipeline specialist for Maptelli's intelligence products (RoofIQ, SolarFit, DrivewayPro, StormShield, PermitScope). Handles satellite imagery processing, external API integration, and ML model orchestration.
-model: custom:MiniMax-2.5-1
+model: custom:MiniMax-M2.7
 tools:
   - Read
   - LS

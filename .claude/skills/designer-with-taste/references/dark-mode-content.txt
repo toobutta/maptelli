@@ -1,0 +1,32 @@
+---
+# Dark Mode & Theming — Full Reference
+
+Detailed implementation guidance for dark mode design, theme switching, and dual-theme systems.
+Read SKILL.md first for the quick reference.
+
+---
+
+## SURFACE ELEVATION HIERARCHY
+
+**Sources**: Material Design 3, Apple Human Interface Guidelines, Tailwind UI, Radix Themes
+
+In light mode, elevation is communicated through shadows. In dark mode, shadows are invisible
+against dark backgrounds. Instead, **lighter surfaces = higher elevation**.
+
+### Elevation Scale (Material Design Inspired)
+
+| Elevation | Overlay Opacity | Hex (on #121212) | Use Case |
+|-----------|----------------|-------------------|----------|
+| 0dp       | 0%             | `#121212`         | Canvas / page background |
+| 1dp       | 5%             | `#1e1e1e`         | Cards, side sheets |
+| 2dp       | 7%             | `#222222`         | Floating action bar |
+| 3dp       | 8%             | `#242424`         | Search bar, nav bar |
+| 4dp       | 9%             | `#272727`         | App bar, toolbar |
+| 6dp       | 11%            | `#2c2c2c`         | Snackbar, floating UI |
+| 8dp       | 12%            | `#2e2e2e`         | Menus, side sheets (expanded) |
+| 12dp      | 14%            | `#333333`         | Dialogs, floating cards |
+| 16dp      | 15%            | `#353535`         | Modal sheets |
+| 24dp      | 16%            | `#383838`         | Pickers, top-level dialogs |
+
+The overlay formula: `surface + (white x overlay%)`. Each step must be perceptibly distinct
+from its neighbors — test in actual UI, not just a swatch.
