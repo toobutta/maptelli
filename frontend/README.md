@@ -40,19 +40,16 @@ cd frontend
 npm install
 ```
 
-3. Copy the example environment file and add your API keys:
+3. Set up environment variables:
 
 ```bash
-cp .env.example .env.local
+# Secrets are loaded from Infisical - see root CLAUDE.md "Secrets Management" section
+# For local development, run with Infisical:
+npx @infisical/cli run --env=development -- npm run dev
 ```
 
-Edit `.env.local` and add your API keys:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_MAPTILER_KEY=your_maptiler_key_here
-OPENAI_API_KEY=your_openai_key_here
-```
+Required secrets (set in Infisical `development` environment):
+- `NEXT_PUBLIC_MAPBOX_TOKEN` - Mapbox tile access
 
 4. Run the development server:
 

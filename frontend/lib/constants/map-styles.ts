@@ -1,9 +1,10 @@
 import type { BasemapStyle } from '@/types/map'
 
+// Mapbox basemap styles
 export const MAP_STYLES: Record<BasemapStyle, string> = {
-  satellite: 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
-  streets: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-  terrain: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+  streets: 'mapbox://styles/mapbox/streets-v12',
+  outdoors: 'mapbox://styles/mapbox/outdoors-v12',
 }
 
 export const DEFAULT_MAP_STYLE = MAP_STYLES.satellite

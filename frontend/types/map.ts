@@ -6,7 +6,7 @@ export interface Viewport {
   pitch?: number
 }
 
-export type BasemapStyle = 'satellite' | 'streets' | 'terrain'
+export type BasemapStyle = 'satellite' | 'streets' | 'outdoors'
 
 export type LayerType =
   | 'parcels'
